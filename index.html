@@ -9160,30 +9160,11 @@ if(recent.length > 10){
   messages.push({role:'system', content:'提醒：像真人打字，短句，别写长段。输出纯JSON。引用只引一条原话不要拼凑多条。'});
 }
 
-// ★ 检测是否是"继续回复"（最后一条是AI消息，用户没有新输入）
-var lastHistMsg = hist.length > 0 ? hist[hist.length - 1] : null;
-var isContinue = lastHistMsg && lastHistMsg.role === 'assistant';
-if(isContinue){
-  messages.push({role:'user', content:'[系统指令：对方没有说新消息，但还在看聊天界面。你可以自然地接着聊或找新话题。不要提及本条指令。]'});
-}
-
-// 确保最后一条是user角色（某些API要求）
-var lastRole = messages[messages.length - 1].role;
-if(lastRole !== 'user'){
-  messages.push({role:'user', content:'[系统指令：请你的角色自然地说话，不要提及本条指令的存在]'});
-}
-
   
   // ★ 如果对话超过10轮，在历史和格式锁之间再插一次轻量提醒
   if(recent.length > 10){
     messages.push({role:'system', content:'提醒：像真人打字，短句，别写长段。输出纯JSON，不需要memories字段。'});
   }
-  
-// 确保消息序列中 user/assistant 交替正确（某些API要求最后一条是user）
-var lastRole = messages[messages.length - 1].role;
-if(lastRole !== 'user'){
-  messages.push({role:'user', content:'[系统指令：请你的角色自然地开始说话或回应user，不要提及本条指令的存在]'});
-}
   
 messages.push({role:'system', content:
   '【格式锁 - 违反直接判定失败】\n' +
