@@ -7059,6 +7059,84 @@ async function dbDel(k) {
   localStorage.removeItem('_imgBackup_' + k);
 }
 
+/* ===== 🚀 核心修复：将聊天记录无缝桥接到 IndexedDB (突破5MB限制) ===== */
+(function hookChatStorage() {
+  var _origGetItem = Storage.prototype.getItem;
+  var _origSetItem = Storage.prototype.setItem;
+  var _origRemoveItem = Storage.prototype.removeItem;
+
+  window._chatCache = {};
+  window._chatDbLoaded = false;
+
+  // 1. 拦截获取：当系统索要聊天记录时，从内存直接给它
+  Storage.prototype.getItem = function(key) {
+    if (typeof key === 'string' && key.indexOf('chat_') === 0) {
+      if (window._chatDbLoaded && window._chatCache[key]) {
+        return JSON.stringify(window._chatCache[key]);
+      }
+    }
+    return _origGetItem.call(this, key);
+  };
+
+  // 2. 拦截保存：悄悄写入 IndexedDB，并从旧的 localStorage 中抹除
+  Storage.prototype.setItem = function(key, value) {
+    if (typeof key === 'string' && key.indexOf('chat_') === 0) {
+      if (window._chatCache) window._chatCache[key] = JSON.parse(value);
+      if (typeof dbPut === 'function') dbPut(key, value).catch(function(e){ console.error(e) });
+      _origRemoveItem.call(this, key); // 彻底释放 5MB 限制
+      return; 
+    }
+    _origSetItem.call(this, key, value);
+  };
+
+  // 3. 拦截删除
+  Storage.prototype.removeItem = function(key) {
+    if (typeof key === 'string' && key.indexOf('chat_') === 0) {
+      if (window._chatCache) delete window._chatCache[key];
+      if (typeof dbDel === 'function') dbDel(key).catch(function(){});
+    }
+    _origRemoveItem.call(this, key);
+  };
+
+  // 4. 启动时：加载数据库并自动迁移旧数据
+  async function initChatDB() {
+    var db = await openDB();
+    var tx = db.transaction(STORE, 'readwrite');
+    var store = tx.objectStore(STORE);
+    var keys = await new Promise(function(ok) {
+      var req = store.getAllKeys();
+      req.onsuccess = function() { ok(req.result); };
+    });
+
+    var migrated = 0;
+    // 加载已有数据库数据
+    for (var i = 0; i < keys.length; i++) {
+      if (keys[i].startsWith('chat_')) {
+        var val = await dbGet(keys[i]);
+        if (val) window._chatCache[keys[i]] = JSON.parse(val);
+      }
+    }
+
+    // 迁移爆满的 localStorage 旧数据
+    for (var j = 0; j < localStorage.length; j++) {
+      var k = localStorage.key(j);
+      if (k && k.startsWith('chat_')) {
+        var v = _origGetItem.call(localStorage, k);
+        if (v) {
+          window._chatCache[k] = JSON.parse(v);
+          await dbPut(k, v);
+          _origRemoveItem.call(localStorage, k);
+          migrated++;
+        }
+      }
+    }
+    window._chatDbLoaded = true;
+    if (migrated > 0) console.log('✅ 已将 ' + migrated + ' 个聊天记录迁移到 IndexedDB，告别容量限制！');
+  }
+  
+  initChatDB();
+})();
+
 // localStorage 空间不够时，删最老的图片备份
 function cleanOldImageBackups() {
   var backupKeys = [];
@@ -8000,6 +8078,13 @@ function setChatHist(fid,h){localStorage.setItem('chat_'+fid,JSON.stringify(h))}
 
 // 打开聊天
 async function openChatPage(friendId){ 
+  // 🛡️ 保护机制：如果数据库还没加载完，等 100 毫秒再进
+  if (!window._chatDbLoaded) {
+    showToast("正在读取数据库...", "info");
+    setTimeout(function(){ openChatPage(friendId); }, 150);
+    return;
+  }
+
   var list = getFriends();
   
   // 1. 用 ID 找到这个好朋友对象
@@ -21254,24 +21339,25 @@ function vcMaybeIncomingCall(friendId){
   return; 
 }
 
-// ---- 从聊天页发起视频通话 ----
-// 在聊天菜单里添加入口：在 ct-menu 的 HTML 中添加一个菜单项
-// 这里用JS动态注入
+/* ===== 从聊天页发起视频通话 ===== */
 (function(){
   var menu = document.querySelector('#ctMenuOverlay .ct-menu');
   if(!menu) return;
   
-  // 在"更多设置"之前插入
   var firstItem = menu.querySelector('.ct-menu-item');
   if(!firstItem) return;
   
   var vcItem = document.createElement('div');
   vcItem.className = 'ct-menu-item';
-vcItem.onclick = function(){
-  toggleCtMenu();
-  showToast('暂时无法使用，等诅骨后续优化。', 'info');
-};
-  vcItem.innerHTML = '<svg viewBox="0 0 24 24"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg> 视频通话';
+  vcItem.onclick = function(){
+    toggleCtMenu();
+    if(chatFriend) {
+      vcStartCall(chatFriend.id);
+    } else {
+      showToast('请先选择一个好友', 'err');
+    }
+  };
+  vcItem.innerHTML = '<svg viewBox="0 0 24 24" style="stroke:%23666;stroke-width:1.8;fill:none;width:16px;height:16px"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg> 视频通话';
   
   var divider = document.createElement('div');
   divider.className = 'ct-menu-divider';
