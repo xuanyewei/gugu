@@ -20214,38 +20214,42 @@ async function ghRestore(){
   if(!confirm('从 GitHub 恢复数据？\n\n这会用云端数据覆盖本地所有内容。\n建议先导出一份本地备份以防万一。')) return;
   
   showGhStatus('正在从 GitHub 下载...', 'info');
-  
+
   try{
     var filePath = 'backup.json.gz';
-var res = await fetch('https://api.github.com/repos/' + cfg.user + '/' + cfg.repo + '/contents/' + filePath, {
-  headers: { 'Authorization': 'token ' + cfg.token, 'Accept': 'application/vnd.github.v3+json' }
-});
-if(res.status === 404){
-  filePath = 'backup.json';
-  res = await fetch('https://api.github.com/repos/' + cfg.user + '/' + cfg.repo + '/contents/' + filePath, {
-    headers: { 'Authorization': 'token ' + cfg.token, 'Accept': 'application/vnd.github.v3+json' }
-  });
-}
     
-    if(res.status === 404){
+    // 先获取文件的 sha（用 contents API 只拿元数据，不拿内容）
+    var metaRes = await fetch('https://api.github.com/repos/' + cfg.user + '/' + cfg.repo + '/contents/' + filePath, {
+      headers: { 'Authorization': 'token ' + cfg.token, 'Accept': 'application/vnd.github.v3+json' }
+    });
+    if(metaRes.status === 404){
+      filePath = 'backup.json';
+      metaRes = await fetch('https://api.github.com/repos/' + cfg.user + '/' + cfg.repo + '/contents/' + filePath, {
+        headers: { 'Authorization': 'token ' + cfg.token, 'Accept': 'application/vnd.github.v3+json' }
+      });
+    }
+    if(metaRes.status === 404){
       showGhStatus('云端没有备份文件，请先备份一次', 'err');
       return;
     }
-    if(!res.ok) throw new Error('HTTP ' + res.status);
+    if(!metaRes.ok) throw new Error('获取文件信息失败: HTTP ' + metaRes.status);
     
-    var fileData = await res.json();
-    var content = fileData.content;
+    var metaData = await metaRes.json();
+    var fileSha = metaData.sha;
+    var fileSize = metaData.size || 0;
     
-    showGhStatus('正在解析数据...', 'info');
+    showGhStatus('正在下载 (' + (fileSize/1024/1024).toFixed(1) + ' MB)...', 'info');
     
-    // base64 解码
-    var raw = atob(content.replace(/\n/g, ''));
-var bytes = new Uint8Array(raw.length);
-for(var bi = 0; bi < raw.length; bi++) bytes[bi] = raw.charCodeAt(bi);
-var dlBlob = new Blob([bytes]);
-showGhStatus('正在解压...', 'info');
-var jsonStr = await decompressData(dlBlob);
-var data = JSON.parse(jsonStr);
+    // 用 Git Blob API 下载完整文件（支持大文件）
+    var blobRes = await fetch('https://api.github.com/repos/' + cfg.user + '/' + cfg.repo + '/git/blobs/' + fileSha, {
+      headers: { 'Authorization': 'token ' + cfg.token, 'Accept': 'application/vnd.github.v3.raw' }
+    });
+    if(!blobRes.ok) throw new Error('下载失败: HTTP ' + blobRes.status);
+    
+    var dlBlob = await blobRes.blob();
+    showGhStatus('正在解压 (' + (dlBlob.size/1024/1024).toFixed(1) + ' MB)...', 'info');
+    var jsonStr = await decompressData(dlBlob);
+    var data = JSON.parse(jsonStr);
     
     if(!data._ggphone_backup) throw new Error('文件格式不正确');
     
