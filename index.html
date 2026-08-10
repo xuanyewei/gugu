@@ -7068,72 +7068,87 @@ async function dbDel(k) {
   window._chatCache = {};
   window._chatDbLoaded = false;
 
-  // 1. 拦截获取：当系统索要聊天记录时，从内存直接给它
   Storage.prototype.getItem = function(key) {
     if (typeof key === 'string' && key.indexOf('chat_') === 0) {
-      if (window._chatDbLoaded && window._chatCache[key]) {
-        return JSON.stringify(window._chatCache[key]);
+      if (window._chatDbLoaded && key in window._chatCache) {
+        return window._chatCache[key]; // 直接返回 JSON 字符串
       }
     }
     return _origGetItem.call(this, key);
   };
 
-  // 2. 拦截保存：悄悄写入 IndexedDB，并从旧的 localStorage 中抹除
   Storage.prototype.setItem = function(key, value) {
     if (typeof key === 'string' && key.indexOf('chat_') === 0) {
-      if (window._chatCache) window._chatCache[key] = JSON.parse(value);
-      if (typeof dbPut === 'function') dbPut(key, value).catch(function(e){ console.error(e) });
-      _origRemoveItem.call(this, key); // 彻底释放 5MB 限制
-      return; 
+      window._chatCache[key] = value; // 存原始 JSON 字符串
+      dbPut(key, value).catch(function(e){ console.error('[chatDB] 写入失败:', e); });
+      _origRemoveItem.call(this, key);
+      return;
     }
     _origSetItem.call(this, key, value);
   };
 
-  // 3. 拦截删除
   Storage.prototype.removeItem = function(key) {
     if (typeof key === 'string' && key.indexOf('chat_') === 0) {
-      if (window._chatCache) delete window._chatCache[key];
-      if (typeof dbDel === 'function') dbDel(key).catch(function(){});
+      delete window._chatCache[key];
+      dbDel(key).catch(function(){});
     }
     _origRemoveItem.call(this, key);
   };
 
-  // 4. 启动时：加载数据库并自动迁移旧数据
   async function initChatDB() {
-    var db = await openDB();
-    var tx = db.transaction(STORE, 'readwrite');
-    var store = tx.objectStore(STORE);
-    var keys = await new Promise(function(ok) {
-      var req = store.getAllKeys();
-      req.onsuccess = function() { ok(req.result); };
-    });
+    try {
+      var db = await openDB();
 
-    var migrated = 0;
-    // 加载已有数据库数据
-    for (var i = 0; i < keys.length; i++) {
-      if (keys[i].startsWith('chat_')) {
-        var val = await dbGet(keys[i]);
-        if (val) window._chatCache[keys[i]] = JSON.parse(val);
+      // 1. 从 IndexedDB 加载所有 chat_ 开头的记录到内存
+      var allKeys = await new Promise(function(resolve) {
+        var tx = db.transaction(STORE, 'readonly');
+        var store = tx.objectStore(STORE);
+        var req = store.getAllKeys();
+        req.onsuccess = function() { resolve(req.result || []); };
+        req.onerror = function() { resolve([]); };
+      });
+
+      for (var i = 0; i < allKeys.length; i++) {
+        var k = allKeys[i];
+        if (typeof k === 'string' && k.indexOf('chat_') === 0) {
+          var val = await new Promise(function(resolve) {
+            var tx2 = db.transaction(STORE, 'readonly');
+            var req2 = tx2.objectStore(STORE).get(k);
+            req2.onsuccess = function() { resolve(req2.result || null); };
+            req2.onerror = function() { resolve(null); };
+          });
+          if (val && typeof val === 'string') {
+            window._chatCache[k] = val;
+          }
+        }
       }
-    }
 
-    // 迁移爆满的 localStorage 旧数据
-    for (var j = 0; j < localStorage.length; j++) {
-      var k = localStorage.key(j);
-      if (k && k.startsWith('chat_')) {
-        var v = _origGetItem.call(localStorage, k);
-        if (v) {
-          window._chatCache[k] = JSON.parse(v);
-          await dbPut(k, v);
-          _origRemoveItem.call(localStorage, k);
+      // 2. 把 localStorage 里残留的 chat_ 数据迁移过来
+      var migrated = 0;
+      var lsKeys = [];
+      for (var j = 0; j < localStorage.length; j++) {
+        var lk = localStorage.key(j);
+        if (lk && lk.indexOf('chat_') === 0) lsKeys.push(lk);
+      }
+      for (var m = 0; m < lsKeys.length; m++) {
+        var lk2 = lsKeys[m];
+        var lv = _origGetItem.call(localStorage, lk2);
+        if (lv) {
+          window._chatCache[lk2] = lv;
+          await dbPut(lk2, lv);
+          _origRemoveItem.call(localStorage, lk2);
           migrated++;
         }
       }
+
+      window._chatDbLoaded = true;
+      if (migrated > 0) console.log('✅ 已迁移 ' + migrated + ' 个聊天记录到 IndexedDB');
+    } catch(e) {
+      console.error('[chatDB] 初始化失败:', e);
+      window._chatDbLoaded = true; // 即使失败也标记完成，避免死等
     }
-    window._chatDbLoaded = true;
-    if (migrated > 0) console.log('✅ 已将 ' + migrated + ' 个聊天记录迁移到 IndexedDB，告别容量限制！');
   }
-  
+
   initChatDB();
 })();
 
