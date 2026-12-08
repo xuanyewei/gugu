@@ -5017,7 +5017,6 @@ input[type="range"]::-webkit-slider-thumb{
         </div>
       </div>
       
-       <!-- 👇 新增：正则与预设入口 -->
     <div style="font-size:10px;font-weight:700;color:#999;letter-spacing:1.5px;text-transform:uppercase;margin:24px 0 12px">高级脚本</div>
     <div class="set-card">
       <div class="set-row" onclick="openRegexPage()">
@@ -5032,8 +5031,19 @@ input[type="range"]::-webkit-slider-thumb{
           <svg viewBox="0 0 24 24" style="stroke:#bbb;stroke-width:2;fill:none;width:16px;height:16px"><polyline points="9 18 15 12 9 6"/></svg>
         </div>
       </div>
+      <div class="set-row" onclick="openJsPluginPage()">
+        <div class="set-row-icon" style="background:#333">
+          <svg viewBox="0 0 24 24" style="stroke:#fff;stroke-width:1.8;fill:none;width:18px;height:18px"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+        </div>
+        <div class="set-row-info">
+          <div class="set-row-name">JS 扩展插件</div>
+          <div class="set-row-desc">自定义 JavaScript 脚本扩展功能</div>
+        </div>
+        <div class="set-row-arrow">
+          <svg viewBox="0 0 24 24" style="stroke:#bbb;stroke-width:2;fill:none;width:16px;height:16px"><polyline points="9 18 15 12 9 6"/></svg>
+        </div>
+      </div>
     </div>
-    <!-- 👆 新增结束 -->
     </div>
   </div>
 
@@ -6748,6 +6758,64 @@ input[type="range"]::-webkit-slider-thumb{
     <button class="btn btn-secondary" style="color:#e11d48;display:none" id="rgxDelBtn" onclick="deleteRegexRule()">删除</button>
   </div>
 </div>
+
+<!-- ===== JS 扩展插件管理页面 ===== -->
+<div class="add-friend-page" id="jsPluginPage" style="z-index: 600;">
+  <div class="add-f-top">
+    <span onclick="closeJsPluginPage()">返回</span>
+    <strong>JS 扩展插件</strong>
+    <span class="add-f-save" onclick="openJsPluginModal()">+ 新建</span>
+  </div>
+  <div class="add-f-body">
+    <div style="font-size:11px;color:var(--c4);line-height:1.6;margin-bottom:14px;">
+      编写自定义 JavaScript 脚本扩展小手机功能。开启「随应用启动」的插件会在每次打开页面时自动执行。支持导入与导出。
+    </div>
+    <div style="display:flex;gap:8px;margin-bottom:16px">
+      <button class="btn btn-secondary" style="flex:1;margin:0;height:34px;font-size:11px" onclick="importJsPlugins()">导入插件 (.json/.js)</button>
+      <button class="btn btn-secondary" style="flex:1;margin:0;height:34px;font-size:11px" onclick="exportJsPlugins()">导出全部插件</button>
+    </div>
+    <input type="file" id="jsPluginFileInput" accept=".json,.js,.txt" style="display:none" onchange="handleJsPluginFileImport(event)">
+    <div id="jsPluginListArea" style="display:flex;flex-direction:column;gap:10px;"></div>
+  </div>
+</div>
+
+<!-- ===== JS 扩展插件编辑模态框 ===== -->
+<div class="modal-overlay" id="jsPluginModal" onclick="if(event.target===this)closeModal('jsPluginModal')">
+  <div class="modal-panel" style="max-height:90vh">
+    <div class="modal-bar"></div>
+    <div class="modal-title"><span id="jsPluginModalTitle">新建 JS 插件</span> <button class="modal-close" onclick="closeModal('jsPluginModal')">✕</button></div>
+
+    <div class="field">
+      <label>插件名称</label>
+      <input type="text" id="jspName" placeholder="例如：自定义快捷指令 / 界面小挂件">
+    </div>
+
+    <div class="field">
+      <label>插件说明（可选）</label>
+      <input type="text" id="jspDesc" placeholder="简短描述这个插件的作用">
+    </div>
+
+    <div class="field">
+      <label>运行方式</label>
+      <select id="jspRunMode">
+        <option value="startup">随应用启动自动运行</option>
+        <option value="manual">仅手动点击运行</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label>JavaScript 代码</label>
+      <textarea id="jspCode" class="css-editor-textarea" style="min-height:220px" placeholder="// 在此编写 JavaScript 代码&#10;// 可直接调用全局函数，例如：&#10;// showToast('插件已加载', 'ok');" spellcheck="false"></textarea>
+      <small>提示：可以直接访问页面内的 DOM 元素与全局函数（如 showToast、getFriends、getChatHist 等）</small>
+    </div>
+
+    <div id="jspStatus"></div>
+
+    <button class="btn btn-primary" onclick="saveJsPlugin(false)">保存插件</button>
+    <button class="btn btn-secondary" onclick="saveJsPlugin(true)">保存并立即运行</button>
+    <button class="btn btn-secondary" style="color:#e11d48;display:none" id="jspDelBtn" onclick="deleteJsPlugin()">删除此插件</button>
+  </div>
+</div>
 <script>
 
 // 启动时迁移老的图库数据
@@ -8110,17 +8178,17 @@ function renderChatHist(keepScroll){
     keepScroll = false;
   }
   
-  var hist = getChatHist(chatFriend.id);
-  
-  // 自动检测：如果当前分支是空的，但主线 chat_好友id 有数据，自动切回主线防止误以为数据丢了
-  if((!hist || hist.length === 0) && getActiveBranchId(chatFriend.id) !== 'main'){
-    var mainData = JSON.parse(localStorage.getItem('chat_' + chatFriend.id) || '[]');
-    if(mainData.length > 0){
+  // 只在当前分支ID已被删除或不存在于分支列表中时，才回退到主线；正常的空白新分支绝不回退
+  var curBranchId = getActiveBranchId(chatFriend.id);
+  if(curBranchId !== 'main'){
+    var branches = getBranches(chatFriend.id);
+    var branchExists = branches.some(function(b){ return b.id === curBranchId; });
+    if(!branchExists){
       setActiveBranchId(chatFriend.id, 'main');
-      hist = mainData;
     }
   }
 
+  var hist = getChatHist(chatFriend.id);
   var body = document.getElementById('ctBody');
   var prevScrollTop = body.scrollTop;
   
@@ -9365,13 +9433,14 @@ if(_devRawHistory.length > 20) _devRawHistory.shift();
       parsedMsgs = [content] || ['...'];
     }
     
-    // === 提取并保存记忆 ===
+    // === 提取并保存记忆（支持分支标记） ===
 if(memoryItems.length > 0 && activeFriendId){
   var allMems = JSON.parse(localStorage.getItem('aiMemories') || '[]');
+  var curBranchId = getActiveBranchId(activeFriendId);
+  var isIso = isBranchMemoryIsolated(activeFriendId);
   memoryItems.forEach(function(memItem){
     if(!memItem) return;
     
-    // 解析：支持字符串（旧）和对象（新）
     var content, level, context;
     if(typeof memItem === 'string'){
       content = memItem.trim();
@@ -9381,25 +9450,27 @@ if(memoryItems.length > 0 && activeFriendId){
       content = (memItem.content || '').trim();
       level = memItem.level || 'normal';
       context = memItem.context || '';
-      // 校验 level 合法性
       if(['important','normal','temp'].indexOf(level) < 0) level = 'normal';
     }
     
     if(!content) return;
     
-    // 去重：内容高度相似就跳过
     var exists = allMems.some(function(m){
-      return m.friendId === activeFriendId && m.content === content;
+      if(m.friendId !== activeFriendId || m.content !== content) return false;
+      if(!isIso) return true;
+      var mb = m.branchId || 'main';
+      return mb === curBranchId || mb === 'all';
     });
     if(!exists){
       allMems.push({
         id: 'mem_' + Date.now() + '_' + Math.random().toString(36).substr(2,4),
         friendId: activeFriendId,
+        branchId: curBranchId,
         content: content,
         level: level,
         context: context,
         createdAt: Date.now(),
-        expiresAt: level === 'temp' ? Date.now() + 86400000 : null  // 临时记忆自动1天过期
+        expiresAt: level === 'temp' ? Date.now() + 86400000 : null
       });
     }
   });
@@ -12501,13 +12572,36 @@ function saveContextSettings(){
 
 
 
-/* ===== 记忆系统 ===== */
+/* ===== 记忆系统（支持分支独立与互通切换） ===== */
 var editingMemoryId = null;
 
-function getMemories(friendId) {
+// 是否开启「分支记忆独立（互不互通）」，默认开启（'0' 为全分支互通，其他均为独立）
+function isBranchMemoryIsolated(friendId){
+  if(!friendId) return false;
+  return localStorage.getItem('branchMemIso_' + friendId) !== '0';
+}
+
+function toggleBranchMemoryIso(friendId){
+  if(!friendId && chatFriend) friendId = chatFriend.id;
+  if(!friendId) return;
+  var cur = isBranchMemoryIsolated(friendId);
+  localStorage.setItem('branchMemIso_' + friendId, cur ? '0' : '1');
+  showToast(cur ? '已切换为：全分支记忆互通' : '已切换为：各分支记忆独立（互不互通）', 'ok');
+  if(document.getElementById('memPage').classList.contains('show')) renderMemoryPage();
+  if(document.getElementById('branchModal').classList.contains('show')) renderBranchList();
+}
+
+function getBranchDisplayName(friendId, branchId){
+  if(!branchId || branchId === 'main') return '主线';
+  if(branchId === 'all') return '全分支共享';
+  var branches = getBranches(friendId);
+  var b = branches.find(function(x){ return x.id === branchId; });
+  return b ? b.name : '其他分支';
+}
+
+function getMemories(friendId, ignoreBranchFilter) {
   var all = JSON.parse(localStorage.getItem('aiMemories') || '[]');
   var now = Date.now();
-  // 清理过期记忆
   var changed = false;
   all = all.filter(function(m){
     if(m.expiresAt && m.expiresAt < now) { changed = true; return false; }
@@ -12516,7 +12610,15 @@ function getMemories(friendId) {
   if(changed) localStorage.setItem('aiMemories', JSON.stringify(all));
   
   if(friendId) {
-    return all.filter(function(m){ return m.friendId === friendId || m.friendId === 'global' });
+    var curBranchId = getActiveBranchId(friendId);
+    var isIso = isBranchMemoryIsolated(friendId);
+    return all.filter(function(m){
+      if(m.friendId === 'global') return true;
+      if(m.friendId !== friendId) return false;
+      if(ignoreBranchFilter || !isIso) return true;
+      var mb = m.branchId || 'main';
+      return mb === curBranchId || mb === 'all';
+    });
   }
   return all;
 }
@@ -12525,10 +12627,9 @@ function setMemories(list) {
   localStorage.setItem('aiMemories', JSON.stringify(list));
 }
 
-// 给系统提示词用的：获取相关记忆
+// 给系统提示词用的：自动按当前分支过滤记忆
 function getMemoriesForPrompt(friendId) {
-  var mems = getMemories(friendId);
-  // 按重要性排序：important > normal > temp
+  var mems = getMemories(friendId, false);
   var order = {important:0, normal:1, temp:2};
   mems.sort(function(a,b){ return (order[a.level]||1) - (order[b.level]||1) });
   return mems;
@@ -12539,21 +12640,26 @@ function extractAndSaveMemories(text, friendId) {
   var regex = /【记：([^】]+)】/g;
   var match;
   var allMems = JSON.parse(localStorage.getItem('aiMemories') || '[]');
+  var curBranchId = friendId ? getActiveBranchId(friendId) : 'main';
+  var isIso = isBranchMemoryIsolated(friendId);
   var added = 0;
   
   while((match = regex.exec(text)) !== null) {
-    var content = match[1].trim();
+    var content = match.trim();
     if(!content) continue;
     
-    // 去重：相同内容不重复添加
     var exists = allMems.some(function(m){
-      return m.friendId === friendId && m.content === content;
+      if(m.friendId !== friendId || m.content !== content) return false;
+      if(!isIso) return true;
+      var mb = m.branchId || 'main';
+      return mb === curBranchId || mb === 'all';
     });
     if(exists) continue;
     
     allMems.push({
       id: 'mem_' + Date.now() + '_' + Math.random().toString(36).substr(2,4),
       friendId: friendId,
+      branchId: curBranchId,
       content: content,
       level: 'normal',
       createdAt: Date.now(),
@@ -12567,9 +12673,7 @@ function extractAndSaveMemories(text, friendId) {
   }
 }
 
-// 打开记忆页面
 function openMemoryPage(){
-  // 关+号菜单
   chatPlusOpen=false;
   document.getElementById('ctPlusMenu').classList.remove('show');
   document.getElementById('ctPlusIcon').style.transform='';
@@ -12582,11 +12686,38 @@ function closeMemoryPage(){
   document.getElementById('memPage').classList.remove('show');
 }
 
+function clearCurrentBranchMemories(){
+  if(!chatFriend) return;
+  var friendId = chatFriend.id;
+  var curBranchId = getActiveBranchId(friendId);
+  var isIso = isBranchMemoryIsolated(friendId);
+  var bName = getBranchDisplayName(friendId, curBranchId);
+  var msg = isIso
+    ? '确定清空当前分支「' + bName + '」下的专属记忆吗？\n（不会影响其他分支和全分支共享的记忆）'
+    : '当前处于「全分支互通」模式，确定清空与 ' + chatFriend.name + ' 的全部记忆吗？';
+  if(!confirm(msg)) return;
+  
+  var allMems = JSON.parse(localStorage.getItem('aiMemories') || '[]');
+  allMems = allMems.filter(function(m){
+    if(m.friendId !== friendId) return true;
+    if(!isIso) return false;
+    var mb = m.branchId || 'main';
+    return mb !== curBranchId;
+  });
+  localStorage.setItem('aiMemories', JSON.stringify(allMems));
+  renderMemoryPage();
+  showToast('已清空记忆', 'ok');
+}
+
 function renderMemoryPage(){
   var friendId = chatFriend ? chatFriend.id : null;
-  var mems = getMemories(friendId);
+  var mems = getMemories(friendId, false);
+  var allFriendMems = friendId ? getMemories(friendId, true) : mems;
   var body = document.getElementById('memBody');
   var friendName = chatFriend ? chatFriend.name : '全局';
+  var curBranchId = friendId ? getActiveBranchId(friendId) : 'main';
+  var bName = friendId ? getBranchDisplayName(friendId, curBranchId) : '全局';
+  var isIso = isBranchMemoryIsolated(friendId);
   
   var important = mems.filter(function(m){return m.level==='important'});
   var normal = mems.filter(function(m){return m.level==='normal'});
@@ -12607,15 +12738,32 @@ function renderMemoryPage(){
   // === 胶片条 ===
   html += '<div class="film-mem-strip">';
   html += '<span class="film-mem-perf"></span><span class="film-mem-perf"></span><span class="film-mem-perf"></span>';
-  html += '<span class="film-mem-strip-text">★ ' + escapeHTML(friendName) + ' · Memory Reel</span>';
+  html += '<span class="film-mem-strip-text">' + escapeHTML(friendName) + ' · ' + escapeHTML(bName) + '</span>';
   html += '<span class="film-mem-perf"></span><span class="film-mem-perf"></span><span class="film-mem-perf"></span>';
   html += '</div>';
+
+  // === 分支记忆独立/互通控制栏 ===
+  if(friendId){
+    html += '<div style="margin:14px 20px 6px;padding:12px 14px;background:var(--card);border:1px solid var(--c6);border-radius:12px;display:flex;align-items:center;justify-content:space-between;gap:10px">';
+    html += '<div style="flex:1;min-width:0">';
+    html += '<div style="font-size:12px;font-weight:700;color:var(--c1)">分支记忆独立（互不互通）</div>';
+    html += '<div style="font-size:10px;color:var(--c3);margin-top:2px">' + (isIso ? ('当前仅显示「' + escapeHTML(bName) + '」及共享记忆（总库共' + allFriendMems.length + '条）') : '当前所有分支共用同一套记忆库') + '</div>';
+    html += '</div>';
+    html += '<div class="set-switch' + (isIso ? ' on' : '') + '" onclick="toggleBranchMemoryIso(\'' + friendId + '\')"></div>';
+    html += '</div>';
+
+    if(total > 0){
+      html += '<div style="padding:0 20px 4px;display:flex;justify-content:flex-end">';
+      html += '<span style="font-size:10px;font-weight:600;color:#c62828;cursor:pointer;padding:4px 8px" onclick="clearCurrentBranchMemories()">清空当前分支记忆</span>';
+      html += '</div>';
+    }
+  }
   
   if(total === 0){
     html += '<div class="film-mem-empty">';
     html += '<div class="film-mem-empty-reel"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/></svg></div>';
-    html += '<div class="film-mem-empty-title">空白胶卷</div>';
-    html += '<div class="film-mem-empty-desc">AI在聊天时会自动捕捉记忆<br>你也可以点击右上角手动添加</div>';
+    html += '<div class="film-mem-empty-title">当前分支暂无记忆</div>';
+    html += '<div class="film-mem-empty-desc">AI在当前分支聊天时会自动捕捉记忆<br>你也可以点击右上角手动添加，或关闭上方「分支记忆独立」查看全部</div>';
     html += '</div>';
     body.innerHTML = html;
     return;
@@ -12633,24 +12781,23 @@ function renderMemoryPage(){
   html += '<div class="film-mem-ring-center">' + total + '</div>';
   html += '</div>';
   html += '<div class="film-mem-gauge-info">';
-  html += '<div class="film-mem-gauge-label">存储概况</div>';
+  html += '<div class="film-mem-gauge-label">当前生效记忆</div>';
   html += '<div class="film-mem-gauge-row">';
   html += '<span class="film-mem-gauge-item"><strong>' + important.length + '</strong> 重要</span>';
   html += '<span class="film-mem-gauge-item"><strong>' + normal.length + '</strong> 一般</span>';
   html += '<span class="film-mem-gauge-item"><strong>' + temp.length + '</strong> 临时</span>';
   html += '</div></div></div>';
   
-  // === 按级别渲染 ===
   if(important.length > 0){
-    html += '<div class="film-mem-section-title">★ Important</div>';
+    html += '<div class="film-mem-section-title">Important</div>';
     important.forEach(function(m){ html += renderMemCard(m); });
   }
   if(normal.length > 0){
-    html += '<div class="film-mem-section-title">● Normal</div>';
+    html += '<div class="film-mem-section-title">Normal</div>';
     normal.forEach(function(m){ html += renderMemCard(m); });
   }
   if(temp.length > 0){
-    html += '<div class="film-mem-section-title">· Temporary</div>';
+    html += '<div class="film-mem-section-title">Temporary</div>';
     temp.forEach(function(m){ html += renderMemCard(m); });
   }
   
@@ -12675,6 +12822,9 @@ function renderMemCard(m){
   } else {
     tagHtml += '<span class="film-mem-tag perm">永久</span>';
   }
+
+  var bLabel = getBranchDisplayName(m.friendId, m.branchId || 'main');
+  tagHtml += '<span class="film-mem-tag perm">' + escapeHTML(bLabel) + '</span>';
   
   var serial = m.id ? m.id.replace(/[^0-9]/g,'').slice(-4).padStart(4,'0') : '0000';
   var timeStr = formatMemTime(m.createdAt);
@@ -12702,15 +12852,33 @@ function renderMemCard(m){
   html += '<button class="film-mem-fbtn" onclick="editMemory(\'' + m.id + '\')"><svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>编辑</button>';
   
   if(m.level !== 'important'){
-    html += '<button class="film-mem-fbtn" onclick="upgradeMemory(\'' + m.id + '\')"><svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>★</button>';
+    html += '<button class="film-mem-fbtn" onclick="upgradeMemory(\'' + m.id + '\')">重要</button>';
   }
   if(m.level !== 'temp'){
     html += '<button class="film-mem-fbtn" onclick="downgradeMemory(\'' + m.id + '\')">临时</button>';
   }
+  var isSharedAll = m.branchId === 'all';
+  html += '<button class="film-mem-fbtn" onclick="toggleMemoryBranchShare(\'' + m.id + '\')">' + (isSharedAll ? '仅本分支' : '全分支共享') + '</button>';
   html += '<button class="film-mem-fbtn danger" onclick="deleteMemoryById(\'' + m.id + '\')"><svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg></button>';
   html += '</div></div>';
   
   return html;
+}
+
+function toggleMemoryBranchShare(id){
+  var mems = JSON.parse(localStorage.getItem('aiMemories') || '[]');
+  var m = mems.find(function(x){ return x.id === id; });
+  if(!m) return;
+  var curBranchId = chatFriend ? getActiveBranchId(chatFriend.id) : 'main';
+  if(m.branchId === 'all'){
+    m.branchId = curBranchId;
+    showToast('已设为仅当前分支生效', 'ok');
+  } else {
+    m.branchId = 'all';
+    showToast('已设为全分支共享记忆', 'ok');
+  }
+  localStorage.setItem('aiMemories', JSON.stringify(mems));
+  renderMemoryPage();
 }
 
 function formatMemTime(ts) {
@@ -12724,7 +12892,6 @@ function formatMemTime(ts) {
   return (d.getMonth()+1) + '/' + d.getDate();
 }
 
-// 手动添加记忆
 function addMemoryManual(){
   editingMemoryId = null;
   document.getElementById('memEditTitle').textContent = '添加记忆';
@@ -12735,9 +12902,8 @@ function addMemoryManual(){
   openModal('memEditModal');
 }
 
-// 编辑记忆
 function editMemory(id){
-  var mems = getMemories();
+  var mems = JSON.parse(localStorage.getItem('aiMemories') || '[]');
   var m = mems.find(function(x){return x.id === id});
   if(!m) return;
   
@@ -12748,7 +12914,6 @@ function editMemory(id){
   
   setMemLevel(m.level, document.querySelector('[data-mlv="'+m.level+'"]'));
   
-  // 判断保留时长
   if(!m.expiresAt) {
     setMemExpiry('forever', document.querySelector('[data-mexp="forever"]'));
   } else {
@@ -12763,12 +12928,12 @@ function editMemory(id){
 
 function setMemLevel(val, el){
   document.querySelectorAll('[data-mlv]').forEach(function(t){t.classList.remove('on')});
-  el.classList.add('on');
+  if(el) el.classList.add('on');
 }
 
 function setMemExpiry(val, el){
   document.querySelectorAll('[data-mexp]').forEach(function(t){t.classList.remove('on')});
-  el.classList.add('on');
+  if(el) el.classList.add('on');
 }
 
 function saveMemory(){
@@ -12788,6 +12953,7 @@ function saveMemory(){
   
   var mems = JSON.parse(localStorage.getItem('aiMemories') || '[]');
   var friendId = chatFriend ? chatFriend.id : 'global';
+  var curBranchId = chatFriend ? getActiveBranchId(chatFriend.id) : 'main';
   
   if(editingMemoryId) {
     var m = mems.find(function(x){return x.id === editingMemoryId});
@@ -12800,6 +12966,7 @@ function saveMemory(){
     mems.push({
       id: 'mem_' + Date.now() + '_' + Math.random().toString(36).substr(2,4),
       friendId: friendId,
+      branchId: curBranchId,
       content: content,
       level: level,
       createdAt: Date.now(),
@@ -14919,20 +15086,48 @@ function downloadSwFile(){
 // 注册 SW
 var swRegistration = null;
 
+function updateSwStatusUI(){
+  var el = document.getElementById('swStatusText');
+  var dot = document.getElementById('swStatusDot');
+  var hasNotif = ('Notification' in window);
+  var perm = hasNotif ? Notification.permission : 'unsupported';
+
+  if(swRegistration){
+    if(el) el.textContent = 'ServiceWorker 已就绪（权限: ' + (perm === 'granted' ? '已授权' : '未授权') + '）';
+    if(dot) dot.style.background = perm === 'granted' ? '#059669' : '#ea580c';
+  } else if(hasNotif && perm === 'granted'){
+    if(el) el.textContent = '原生通知已就绪（无 sw.js）';
+    if(dot) dot.style.background = '#059669';
+  } else if(hasNotif && perm === 'denied'){
+    if(el) el.textContent = '通知权限已被浏览器拦截，请在浏览器设置中开启';
+    if(dot) dot.style.background = '#c62828';
+  } else if(location.protocol === 'file:'){
+    if(el) el.textContent = '当前为本地文件(file://)，仅支持应用内横幅与桌面端原生通知';
+    if(dot) dot.style.background = '#ea580c';
+  } else {
+    if(el) el.textContent = '等待授权（点击上方发送测试通知可激活）';
+    if(dot) dot.style.background = '#999';
+  }
+}
+
 function initServiceWorker(){
+  updateSwStatusUI();
   if(!('serviceWorker' in navigator)) return;
+
+  // 先检查是否已经有激活的 ServiceWorker
+  navigator.serviceWorker.getRegistration().then(function(existingReg){
+    if(existingReg){
+      swRegistration = existingReg;
+      updateSwStatusUI();
+    }
+  }).catch(function(){});
+
   navigator.serviceWorker.register('./sw.js').then(function(reg){
     swRegistration = reg;
-    console.log('[SW] 注册成功');
-    // 更新状态显示
-    var el = document.getElementById('swStatusText');
-    if(el) el.textContent = '✅ 已就绪';
-    var el2 = document.getElementById('swStatusDot');
-    if(el2) el2.style.background = '#059669';
+    updateSwStatusUI();
   }).catch(function(err){
-    console.log('[SW] 注册失败:', err.message);
-    var el = document.getElementById('swStatusText');
-    if(el) el.textContent = '❌ 未就绪（需要HTTP+sw.js）';
+    console.log('[SW] 注册未生效:', err.message);
+    updateSwStatusUI();
   });
 
   navigator.serviceWorker.addEventListener('message', function(event){
@@ -14947,28 +15142,118 @@ function initServiceWorker(){
 }
 initServiceWorker();
 
-/* ===== 通知系统（修复兜底版） ===== */
+/* ===== 通知系统（多级兼容保底版） ===== */
 var browserNotifyEnabled = localStorage.getItem('browserNotify') !== 'false';
 
 function requestNotifyPermission(callback){
   if(!('Notification' in window)){
-    showToast('此浏览器不支持通知', 'err');
-    if(callback) callback(false); return;
+    showToast('当前环境不支持系统通知（iOS需添加到主屏幕后打开）', 'err');
+    if(callback) callback(false);
+    return;
   }
-  if(Notification.permission === 'granted'){ if(callback) callback(true); return; }
+  if(Notification.permission === 'granted'){
+    updateSwStatusUI();
+    if(callback) callback(true);
+    return;
+  }
   if(Notification.permission === 'denied'){
-    showToast('通知被拒绝了，去浏览器设置开启', 'err');
-    if(callback) callback(false); return;
+    showToast('通知权限被浏览器拒绝了，请点击地址栏左侧锁图标开启通知', 'err');
+    updateSwStatusUI();
+    if(callback) callback(false);
+    return;
   }
-  Notification.requestPermission().then(function(perm){
-    if(perm === 'granted'){
-      showToast('通知权限已开启 ✓', 'ok');
-      if(callback) callback(true);
-    } else {
-      showToast('权限被拒绝', 'err');
-      if(callback) callback(false);
+  try {
+    var permPromise = Notification.requestPermission(function(perm){
+      if(!permPromise){
+        handlePermResult(perm, callback);
+      }
+    });
+    if(permPromise && permPromise.then){
+      permPromise.then(function(perm){
+        handlePermResult(perm, callback);
+      });
     }
-  });
+  } catch(e) {
+    showToast('请求通知权限失败: ' + e.message, 'err');
+    if(callback) callback(false);
+  }
+}
+
+function handlePermResult(perm, callback){
+  updateSwStatusUI();
+  if(perm === 'granted'){
+    showToast('通知权限已开启', 'ok');
+    if(callback) callback(true);
+  } else {
+    showToast('未授予通知权限', 'err');
+    if(callback) callback(false);
+  }
+}
+
+// 统一底层发送函数：优先 ServiceWorker -> 其次原生 Notification -> 兜底捕获异常
+function triggerSystemNotification(title, body, friendId, isTest){
+  var tag = 'msg_' + Date.now();
+  var options = {
+    body: body,
+    tag: tag,
+    renotify: true,
+    vibrate: [200, 100, 200],
+    data: { friendId: friendId || 'test' }
+  };
+
+  // 方式1：通过已注册的 swRegistration 直接 showNotification（最稳，兼容安卓和桌面）
+  if(swRegistration && typeof swRegistration.showNotification === 'function'){
+    swRegistration.showNotification(title, options).then(function(){
+      if(isTest) showToast('系统通知已发送，请查看通知栏', 'ok');
+    }).catch(function(err){
+      // 如果 showNotification 失败，退化到方式2或方式3
+      fallbackNativeNotification(title, options, isTest);
+    });
+    return;
+  }
+
+  // 方式2：如果有活跃的 controller，发消息给 SW
+  if(swRegistration && swRegistration.active){
+    try {
+      swRegistration.active.postMessage({
+        type: 'NOTIFY', title: title, body: body, tag: tag, friendId: friendId || 'test'
+      });
+      if(isTest) showToast('已通过引擎推送测试通知', 'ok');
+      return;
+    } catch(e) {}
+  }
+
+  // 方式3：直接调用原生 new Notification（桌面浏览器或无 sw.js 时使用）
+  fallbackNativeNotification(title, options, isTest);
+}
+
+function fallbackNativeNotification(title, options, isTest){
+  try {
+    var n = new Notification(title, { body: options.body, tag: options.tag });
+    n.onclick = function(){
+      window.focus();
+      n.close();
+      var fid = options.data ? options.data.friendId : null;
+      if(fid && fid !== 'test'){
+        if(!document.getElementById('msgPage').classList.contains('show')) openMsgPage();
+        setTimeout(function(){ openChatPage(fid); }, 200);
+      }
+    };
+    if(isTest) showToast('原生通知已弹出', 'ok');
+  } catch(err) {
+    // 移动端 Chrome 在没有 sw.js 时禁止 new Notification，此时给出明确引导并用顶部横幅兜底
+    console.log('[通知降级]', err.message);
+    if(isTest){
+      doShowNtf({
+        friendId: null,
+        friendName: title,
+        msgPreview: options.body,
+        avatarKey: null
+      });
+      playMsgTone();
+      showToast('当前浏览器要求放置 sw.js 才能弹系统通知，已为你展示顶部横幅通知', 'info');
+    }
+  }
 }
 
 function sendBrowserNotify(friendId, friendName, msgText, avatarKey){
@@ -14978,23 +15263,10 @@ function sendBrowserNotify(friendId, friendName, msgText, avatarKey){
   
   var inChat = chatFriend && chatFriend.id === friendId && document.getElementById('chatPage').classList.contains('show');
   var isBackground = document.hidden;
-  if(!isBackground && inChat) return; // 正在前台看这个聊天，不弹通知
+  if(!isBackground && inChat) return;
 
-  var body = msgText.length > 80 ? msgText.substring(0,80)+'…' : msgText;
-
-  // 尝试 SW 推送
-  if(swRegistration && swRegistration.active){
-    swRegistration.active.postMessage({
-      type:'NOTIFY', title: friendName + ' 发来消息', body: body, tag: 'msg_' + Date.now(), friendId: friendId
-    });
-  } else if(swRegistration){
-    swRegistration.showNotification(friendName + ' 发来消息', {
-      body: body, tag: 'msg_' + Date.now(), renotify: true, vibrate: [200,100,200], data: { friendId: friendId }
-    }).catch(function(e){ console.log(e); });
-  } else {
-    // ★ 增加兜底：如果 SW 没注册成功，直接用原生 API 弹
-    new Notification(friendName + ' 发来消息', { body: body });
-  }
+  var body = msgText.length > 80 ? msgText.substring(0,80) + '...' : msgText;
+  triggerSystemNotification(friendName + ' 发来消息', body, friendId, false);
 }
 
 function toggleBrowserNotify(){
@@ -15016,24 +15288,10 @@ function toggleBrowserNotify(){
 }
 
 function testBrowserNotify() {
-  if(!('Notification' in window)){ showToast('此浏览器不支持通知', 'err'); return; }
-  
-  if (!swRegistration) {
-    if (confirm("检测到缺少 sw.js 文件或未生效。移动端后台通知必须依赖此文件。\n\n是否立即下载 sw.js 并将其放在 HTML 旁边？\n(注意: 必须用 http:// 方式访问)")) {
-      downloadSwFile(); 
-    }
-    // 没sw也强行用原生弹一下试试
-    if(Notification.permission === 'granted') new Notification('测试成功', { body: '但注意：无 sw.js 文件在移动端后台可能收不到' });
-    return;
-  }
-  
-  var doTest = function() {
-    showToast('已发送测试通知，请看通知栏', 'ok');
-    swRegistration.showNotification('测试成功', { body: '看到这个说明后台保活和通知都正常了！' });
-  };
-
-  if(Notification.permission === 'granted') doTest();
-  else requestNotifyPermission(function(ok){ if(ok) doTest(); });
+  requestNotifyPermission(function(ok){
+    if(!ok) return;
+    triggerSystemNotification('测试通知', '看到这条消息说明通知功能正常！', 'test', true);
+  });
 }
 
 (function(){
@@ -19579,6 +19837,8 @@ function renderBranchList(){
   var friendId = chatFriend.id;
   var branches = getBranches(friendId);
   var activeId = getActiveBranchId(friendId);
+  var isIso = isBranchMemoryIsolated(friendId);
+  var allMems = JSON.parse(localStorage.getItem('aiMemories') || '[]');
   var container = document.getElementById('branchList');
   
   if(branches.length === 0){
@@ -19586,10 +19846,23 @@ function renderBranchList(){
   }
   
   var html = '';
+
+  // 顶部：分支记忆独立开关
+  html += '<div style="padding:10px 12px;margin-bottom:12px;background:var(--c7);border-radius:12px;display:flex;align-items:center;justify-content:space-between;gap:10px">';
+  html += '<div>';
+  html += '<div style="font-size:12px;font-weight:700;color:var(--c1)">各分支记忆互不互通</div>';
+  html += '<div style="font-size:10px;color:var(--c3);margin-top:2px">' + (isIso ? '已开启：不同分支拥有独立记忆，删分支时自动清理' : '已关闭：所有分支共用同一套记忆') + '</div>';
+  html += '</div>';
+  html += '<div class="set-switch' + (isIso ? ' on' : '') + '" onclick="toggleBranchMemoryIso(\'' + friendId + '\')"></div>';
+  html += '</div>';
+
   branches.forEach(function(b){
     var isActive = b.id === activeId;
     var hist = getBranchHist(friendId, b.id);
     var msgCount = hist.length;
+    var memCount = allMems.filter(function(m){
+      return m.friendId === friendId && (m.branchId || 'main') === b.id;
+    }).length;
     var lastMsg = hist.length > 0 ? hist[hist.length - 1] : null;
     var lastPreview = '';
     if(lastMsg){
@@ -19605,7 +19878,7 @@ function renderBranchList(){
     html += '<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">';
     html += activeDot;
     html += '<span style="font-size:13px;font-weight:700;color:var(--c1);flex:1">' + escapeHTML(b.name) + '</span>';
-    html += '<span style="font-size:10px;color:var(--c4)">' + msgCount + '条</span>';
+    html += '<span style="font-size:10px;color:var(--c4)">' + msgCount + '条消息 · ' + memCount + '条记忆</span>';
     if(!isActive && b.id !== 'main'){
       html += '<span style="font-size:12px;color:var(--c4);cursor:pointer;padding:2px 6px" onclick="event.stopPropagation();deleteBranch(\'' + b.id + '\')">×</span>';
     }
@@ -19619,7 +19892,6 @@ function renderBranchList(){
     html += '<span style="font-size:9px;color:var(--c4)">' + timeStr + '</span>';
     html += '</div>';
     
-    // 来源信息
     if(b.fromBranch && b.fromIdx !== null){
       var fromName = '主线';
       var fromB = branches.find(function(x){ return x.id === b.fromBranch });
@@ -19630,18 +19902,16 @@ function renderBranchList(){
     html += '</div>';
   });
   
-  // 重命名提示
   html += '<div style="font-size:9px;color:var(--c4);text-align:center;margin-top:6px">长按分支可重命名</div>';
   
   container.innerHTML = html;
   
-  // 给每个分支加长按重命名
   var cards = container.querySelectorAll('[onclick^="switchBranch"]');
   cards.forEach(function(card){
     var onclickStr = card.getAttribute('onclick');
     var match = onclickStr.match(/switchBranch\('([^']+)'\)/);
     if(!match) return;
-    var bid = match[1];
+    var bid = match;
     
     var longTimer = null;
     card.addEventListener('touchstart', function(e){
@@ -19667,8 +19937,8 @@ function switchBranch(branchId){
   }
   
   setActiveBranchId(friendId, branchId);
+  _currentRenderFrom = 0; // 切换分支时重置翻页起点
   
-  // 更新好友列表的最后消息
   var hist = getChatHist(friendId);
   var lastMsg = hist.length > 0 ? hist[hist.length - 1] : null;
   var list = getFriends();
@@ -19717,20 +19987,17 @@ function createBranchFresh(){
   });
   setBranches(friendId, branches);
   
-  // 新分支的记录为空
   setBranchHist(friendId, branchId, []);
-  
-  // 切换到新分支
   setActiveBranchId(friendId, branchId);
+  _currentRenderFrom = 0;
   
-  // 更新好友列表
   var list = getFriends();
   var f = list.find(function(x){ return x.id === friendId });
   if(f){ f.lastMsg = ''; f.lastTime = ''; f.msgCount = 0; setFriends(list); }
   
   closeModal('branchModal');
   renderChatHist();
-  showToast('新分支「' + name + '」已创建', 'ok');
+  showToast('空白分支「' + name + '」已创建（记忆已自动隔离）', 'ok');
 }
 
 // 显示消息列表用于分叉
@@ -19745,7 +20012,6 @@ function showBranchFromMsg(){
     return;
   }
   
-  // 显示最近50条
   var showHist = hist.slice(-50);
   var startIdx = hist.length - showHist.length;
   
@@ -19779,11 +20045,10 @@ function showBranchFromMsg(){
   listEl.innerHTML = html;
   listEl.style.display = 'block';
   
-  // 滚动到底部
   requestAnimationFrame(function(){ listEl.scrollTop = listEl.scrollHeight; });
 }
 
-// 从某条消息处创建分支
+// 从某条消息处创建分支（可选择是否继承当前分支在分叉点之前的记忆）
 function createBranchFromIdx(idx){
   if(!chatFriend) return;
   var friendId = chatFriend.id;
@@ -19808,14 +20073,35 @@ function createBranchFromIdx(idx){
   });
   setBranches(friendId, branches);
   
-  // 新分支的记录 = 原分支前 keepCount 条的副本
   var newHist = JSON.parse(JSON.stringify(hist.slice(0, keepCount)));
   setBranchHist(friendId, branchId, newHist);
   
-  // 切换到新分支
-  setActiveBranchId(friendId, branchId);
+  // 如果开启了分支记忆独立，询问是否把分叉点之前的记忆复制过来
+  if(isBranchMemoryIsolated(friendId)){
+    var cutoffTs = (hist[idx] && hist[idx].ts) ? (hist[idx].ts + 10000) : Date.now();
+    var allMems = JSON.parse(localStorage.getItem('aiMemories') || '[]');
+    var parentMems = allMems.filter(function(m){
+      if(m.friendId !== friendId) return false;
+      var mb = m.branchId || 'main';
+      if(mb !== currentBranchId) return false;
+      return !m.createdAt || m.createdAt <= cutoffTs;
+    });
+    if(parentMems.length > 0){
+      if(confirm('是否将原分支在此消息之前的 ' + parentMems.length + ' 条记忆复制到新分支「' + name + '」？\n（点「取消」则新分支从零记忆开始）')){
+        parentMems.forEach(function(pm){
+          var copy = JSON.parse(JSON.stringify(pm));
+          copy.id = 'mem_' + Date.now() + '_' + Math.random().toString(36).substr(2,4);
+          copy.branchId = branchId;
+          allMems.push(copy);
+        });
+        localStorage.setItem('aiMemories', JSON.stringify(allMems));
+      }
+    }
+  }
   
-  // 更新好友列表
+  setActiveBranchId(friendId, branchId);
+  _currentRenderFrom = 0;
+  
   var lastMsg = newHist.length > 0 ? newHist[newHist.length - 1] : null;
   var list = getFriends();
   var f = list.find(function(x){ return x.id === friendId });
@@ -19833,7 +20119,7 @@ function createBranchFromIdx(idx){
   showToast('从第' + keepCount + '条分叉，新分支「' + name + '」', 'ok');
 }
 
-// 删除分支
+// 删除分支（同时自动清理属于该分支的独立记忆）
 function deleteBranch(branchId){
   if(!chatFriend) return;
   if(branchId === 'main'){
@@ -19846,28 +20132,32 @@ function deleteBranch(branchId){
   var b = branches.find(function(x){ return x.id === branchId });
   var bName = b ? b.name : '分支';
   
-  if(!confirm('确认删除分支「' + bName + '」？\n聊天记录将永久丢失。')) return;
+  if(!confirm('确认删除分支「' + bName + '」？\n该分支的聊天记录与专属记忆将一并清理。')) return;
   
-  // 如果正在这个分支上，先切回主线
   var activeId = getActiveBranchId(friendId);
   if(activeId === branchId){
     setActiveBranchId(friendId, 'main');
+    _currentRenderFrom = 0;
   }
   
-  // 删除记录
   localStorage.removeItem('chat_' + friendId + '_b_' + branchId);
   
-  // 从列表移除
+  // 自动清理属于该分支的独立记忆
+  var allMems = JSON.parse(localStorage.getItem('aiMemories') || '[]');
+  allMems = allMems.filter(function(m){
+    return !(m.friendId === friendId && m.branchId === branchId);
+  });
+  localStorage.setItem('aiMemories', JSON.stringify(allMems));
+  
   branches = branches.filter(function(x){ return x.id !== branchId });
   setBranches(friendId, branches);
   
-  // 如果切换了分支，刷新聊天
   if(activeId === branchId){
     renderChatHist();
   }
   
   renderBranchList();
-  showToast('分支「' + bName + '」已删除', 'ok');
+  showToast('分支「' + bName + '」及其专属记忆已删除', 'ok');
 }
 
 // 重命名分支
@@ -22042,6 +22332,276 @@ function deleteRegexRule() {
   renderRegexList();
   showToast('已删除', 'ok');
 }
+
+/* ===== 自定义 JS 扩展插件系统 ===== */
+var editingJsPluginId = null;
+
+function getJsPlugins(){
+  try {
+    return JSON.parse(localStorage.getItem('jsPlugins') || '[]');
+  } catch(e) {
+    return [];
+  }
+}
+
+function setJsPlugins(list){
+  localStorage.setItem('jsPlugins', JSON.stringify(list));
+}
+
+function openJsPluginPage(){
+  renderJsPluginList();
+  document.getElementById('jsPluginPage').classList.add('show');
+}
+
+function closeJsPluginPage(){
+  document.getElementById('jsPluginPage').classList.remove('show');
+}
+
+function renderJsPluginList(){
+  var plugins = getJsPlugins();
+  var container = document.getElementById('jsPluginListArea');
+  if(!container) return;
+
+  if(plugins.length === 0){
+    container.innerHTML = '<div style="text-align:center;padding:48px 20px;color:var(--c4);font-size:12px;">还没有任何 JS 扩展插件<br>点击右上角「+ 新建」编写你的第一个脚本，或点击上方导入</div>';
+    return;
+  }
+
+  var html = '';
+  plugins.forEach(function(p){
+    var modeText = p.runMode === 'manual' ? '仅手动运行' : '随启动运行';
+    var descText = p.desc ? escapeHTML(p.desc) : '无描述';
+    var codeLen = (p.code || '').length;
+
+    html += '<div style="background:var(--card);border:1px solid var(--c6);border-radius:14px;padding:14px 16px;display:flex;align-items:center;gap:12px">';
+    html += '<div class="set-switch' + (p.enabled ? ' on' : '') + '" onclick="toggleJsPlugin(\'' + p.id + '\', this)" style="flex-shrink:0"></div>';
+    html += '<div style="flex:1;min-width:0;cursor:pointer" onclick="openJsPluginModal(\'' + p.id + '\')">';
+    html += '<div style="font-size:14px;font-weight:700;color:var(--c1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + escapeHTML(p.name) + '</div>';
+    html += '<div style="font-size:11px;color:var(--c3);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + descText + '</div>';
+    html += '<div style="display:flex;gap:6px;margin-top:6px;font-size:9px;color:var(--c4)">';
+    html += '<span style="background:var(--c7);padding:2px 6px;border-radius:4px">' + modeText + '</span>';
+    html += '<span style="background:var(--c7);padding:2px 6px;border-radius:4px">' + codeLen + ' 字符</span>';
+    html += '</div>';
+    html += '</div>';
+    html += '<button class="btn btn-secondary" style="width:auto;height:30px;padding:0 10px;margin:0;font-size:11px;flex-shrink:0" onclick="runSingleJsPlugin(\'' + p.id + '\', true)">运行</button>';
+    html += '</div>';
+  });
+
+  container.innerHTML = html;
+}
+
+function toggleJsPlugin(id, el){
+  var plugins = getJsPlugins();
+  var p = plugins.find(function(x){ return x.id === id; });
+  if(!p) return;
+  p.enabled = !p.enabled;
+  setJsPlugins(plugins);
+  el.classList.toggle('on', p.enabled);
+  if(p.enabled && p.runMode === 'startup'){
+    runSingleJsPlugin(id, true);
+  } else {
+    showToast(p.enabled ? '插件已启用' : '插件已停用（刷新页面后彻底卸载）', 'info');
+  }
+}
+
+function openJsPluginModal(id){
+  editingJsPluginId = id || null;
+  document.getElementById('jsPluginModalTitle').textContent = id ? '编辑 JS 插件' : '新建 JS 插件';
+  document.getElementById('jspStatus').innerHTML = '';
+
+  if(id){
+    var p = getJsPlugins().find(function(x){ return x.id === id; });
+    if(p){
+      document.getElementById('jspName').value = p.name || '';
+      document.getElementById('jspDesc').value = p.desc || '';
+      document.getElementById('jspRunMode').value = p.runMode || 'startup';
+      document.getElementById('jspCode').value = p.code || '';
+      document.getElementById('jspDelBtn').style.display = 'block';
+    }
+  } else {
+    document.getElementById('jspName').value = '';
+    document.getElementById('jspDesc').value = '';
+    document.getElementById('jspRunMode').value = 'startup';
+    document.getElementById('jspCode').value = '';
+    document.getElementById('jspDelBtn').style.display = 'none';
+  }
+
+  openModal('jsPluginModal');
+}
+
+function saveJsPlugin(runNow){
+  var name = document.getElementById('jspName').value.trim();
+  var desc = document.getElementById('jspDesc').value.trim();
+  var runMode = document.getElementById('jspRunMode').value;
+  var code = document.getElementById('jspCode').value;
+
+  if(!name){
+    showToast('请输入插件名称', 'err');
+    return;
+  }
+  if(!code.trim()){
+    showToast('请输入 JS 代码', 'err');
+    return;
+  }
+
+  var plugins = getJsPlugins();
+  var targetId = editingJsPluginId;
+
+  if(editingJsPluginId){
+    var p = plugins.find(function(x){ return x.id === editingJsPluginId; });
+    if(p){
+      p.name = name;
+      p.desc = desc;
+      p.runMode = runMode;
+      p.code = code;
+    }
+  } else {
+    targetId = 'jsp_' + Date.now() + '_' + Math.random().toString(36).substr(2,4);
+    plugins.push({
+      id: targetId,
+      name: name,
+      desc: desc,
+      runMode: runMode,
+      code: code,
+      enabled: true,
+      createdAt: Date.now()
+    });
+  }
+
+  setJsPlugins(plugins);
+  renderJsPluginList();
+
+  if(runNow){
+    var ok = executeJsPluginCode(name, code, true);
+    if(ok) closeModal('jsPluginModal');
+  } else {
+    closeModal('jsPluginModal');
+    showToast('插件「' + name + '」已保存', 'ok');
+  }
+}
+
+function deleteJsPlugin(){
+  if(!editingJsPluginId) return;
+  if(!confirm('确定删除这个 JS 插件吗？')) return;
+  var plugins = getJsPlugins().filter(function(x){ return x.id !== editingJsPluginId; });
+  setJsPlugins(plugins);
+  editingJsPluginId = null;
+  closeModal('jsPluginModal');
+  renderJsPluginList();
+  showToast('插件已删除', 'ok');
+}
+
+function runSingleJsPlugin(id, showSuccessToast){
+  var p = getJsPlugins().find(function(x){ return x.id === id; });
+  if(!p) return;
+  executeJsPluginCode(p.name, p.code, showSuccessToast);
+}
+
+function executeJsPluginCode(name, code, showSuccessToast){
+  try {
+    var fn = new Function(code);
+    fn.call(window);
+    if(showSuccessToast){
+      showToast('插件「' + name + '」执行成功', 'ok');
+    }
+    return true;
+  } catch(err) {
+    console.error('[JS插件报错] ' + name + ':', err);
+    var statusEl = document.getElementById('jspStatus');
+    if(statusEl && document.getElementById('jsPluginModal').classList.contains('show')){
+      statusEl.innerHTML = '<div class="status-msg err">执行报错: ' + escapeHTML(err.message) + '</div>';
+    }
+    showToast('插件「' + name + '」报错: ' + err.message, 'err');
+    return false;
+  }
+}
+
+// 导入与导出 JS 插件
+function exportJsPlugins(){
+  var plugins = getJsPlugins();
+  if(plugins.length === 0){
+    showToast('没有可导出的插件', 'info');
+    return;
+  }
+  var blob = new Blob([JSON.stringify({ _gg_js_plugins: true, plugins: plugins }, null, 2)], { type: 'application/json' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url;
+  a.download = 'JS扩展插件_' + new Date().toLocaleDateString() + '.json';
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('已导出 ' + plugins.length + ' 个插件', 'ok');
+}
+
+function importJsPlugins(){
+  document.getElementById('jsPluginFileInput').click();
+}
+
+function handleJsPluginFileImport(e){
+  var f = e.target.files[0];
+  if(!f) return;
+  e.target.value = '';
+  var reader = new FileReader();
+  reader.onload = function(ev){
+    var text = ev.target.result || '';
+    var plugins = getJsPlugins();
+    // 判断是 JSON 插件包还是单个 .js 文件
+    if(f.name.endsWith('.json')){
+      try {
+        var data = JSON.parse(text);
+        var list = data.plugins || (Array.isArray(data) ? data : []);
+        var added = 0;
+        list.forEach(function(item){
+          if(item && item.name && item.code){
+            plugins.push({
+              id: 'jsp_' + Date.now() + '_' + Math.random().toString(36).substr(2,4),
+              name: item.name,
+              desc: item.desc || '',
+              runMode: item.runMode || 'startup',
+              code: item.code,
+              enabled: item.enabled !== false,
+              createdAt: Date.now()
+            });
+            added++;
+          }
+        });
+        setJsPlugins(plugins);
+        renderJsPluginList();
+        showToast('成功导入 ' + added + ' 个插件', 'ok');
+      } catch(err) {
+        showToast('JSON 解析失败: ' + err.message, 'err');
+      }
+    } else {
+      // 直接把单个 .js 文件当成一个新插件导入
+      var plugName = f.name.replace(/\.(js|txt)$/i, '');
+      plugins.push({
+        id: 'jsp_' + Date.now() + '_' + Math.random().toString(36).substr(2,4),
+        name: plugName || '导入脚本',
+        desc: '从文件 ' + f.name + ' 导入',
+        runMode: 'startup',
+        code: text,
+        enabled: true,
+        createdAt: Date.now()
+      });
+      setJsPlugins(plugins);
+      renderJsPluginList();
+      showToast('已导入脚本「' + plugName + '」', 'ok');
+    }
+  };
+  reader.readAsText(f);
+}
+
+// 页面启动时自动执行所有已开启的 startup 插件
+(function runStartupJsPlugins(){
+  setTimeout(function(){
+    var plugins = getJsPlugins();
+    plugins.forEach(function(p){
+      if(p.enabled && (p.runMode === 'startup' || !p.runMode)){
+        executeJsPluginCode(p.name, p.code, false);
+      }
+    });
+  }, 300);
+})();
 </script>
 </body>
 </html>
