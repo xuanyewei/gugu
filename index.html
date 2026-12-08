@@ -5315,6 +5315,11 @@ input[type="range"]::-webkit-slider-thumb{
         聊天背景
       </div>
       <div class="ct-menu-divider"></div>
+      <div class="ct-menu-item" onclick="openChatInlineCssModal()">
+        <svg viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+        聊天框样式
+      </div>
+      <div class="ct-menu-divider"></div>
       <div class="ct-menu-item" onclick="openSenseSettings()">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
         现实感知
@@ -7059,99 +7064,6 @@ async function dbDel(k) {
   localStorage.removeItem('_imgBackup_' + k);
 }
 
-/* ===== 🚀 核心修复：将聊天记录无缝桥接到 IndexedDB (突破5MB限制) ===== */
-(function hookChatStorage() {
-  var _origGetItem = Storage.prototype.getItem;
-  var _origSetItem = Storage.prototype.setItem;
-  var _origRemoveItem = Storage.prototype.removeItem;
-
-  window._chatCache = {};
-  window._chatDbLoaded = false;
-
-  Storage.prototype.getItem = function(key) {
-    if (typeof key === 'string' && key.indexOf('chat_') === 0) {
-      if (window._chatDbLoaded && key in window._chatCache) {
-        return window._chatCache[key]; // 直接返回 JSON 字符串
-      }
-    }
-    return _origGetItem.call(this, key);
-  };
-
-  Storage.prototype.setItem = function(key, value) {
-    if (typeof key === 'string' && key.indexOf('chat_') === 0) {
-      window._chatCache[key] = value; // 存原始 JSON 字符串
-      dbPut(key, value).catch(function(e){ console.error('[chatDB] 写入失败:', e); });
-      _origRemoveItem.call(this, key);
-      return;
-    }
-    _origSetItem.call(this, key, value);
-  };
-
-  Storage.prototype.removeItem = function(key) {
-    if (typeof key === 'string' && key.indexOf('chat_') === 0) {
-      delete window._chatCache[key];
-      dbDel(key).catch(function(){});
-    }
-    _origRemoveItem.call(this, key);
-  };
-
-  async function initChatDB() {
-    try {
-      var db = await openDB();
-
-      // 1. 从 IndexedDB 加载所有 chat_ 开头的记录到内存
-      var allKeys = await new Promise(function(resolve) {
-        var tx = db.transaction(STORE, 'readonly');
-        var store = tx.objectStore(STORE);
-        var req = store.getAllKeys();
-        req.onsuccess = function() { resolve(req.result || []); };
-        req.onerror = function() { resolve([]); };
-      });
-
-      for (var i = 0; i < allKeys.length; i++) {
-        var k = allKeys[i];
-        if (typeof k === 'string' && k.indexOf('chat_') === 0) {
-          var val = await new Promise(function(resolve) {
-            var tx2 = db.transaction(STORE, 'readonly');
-            var req2 = tx2.objectStore(STORE).get(k);
-            req2.onsuccess = function() { resolve(req2.result || null); };
-            req2.onerror = function() { resolve(null); };
-          });
-          if (val && typeof val === 'string') {
-            window._chatCache[k] = val;
-          }
-        }
-      }
-
-      // 2. 把 localStorage 里残留的 chat_ 数据迁移过来
-      var migrated = 0;
-      var lsKeys = [];
-      for (var j = 0; j < localStorage.length; j++) {
-        var lk = localStorage.key(j);
-        if (lk && lk.indexOf('chat_') === 0) lsKeys.push(lk);
-      }
-      for (var m = 0; m < lsKeys.length; m++) {
-        var lk2 = lsKeys[m];
-        var lv = _origGetItem.call(localStorage, lk2);
-        if (lv) {
-          window._chatCache[lk2] = lv;
-          await dbPut(lk2, lv);
-          _origRemoveItem.call(localStorage, lk2);
-          migrated++;
-        }
-      }
-
-      window._chatDbLoaded = true;
-      if (migrated > 0) console.log('✅ 已迁移 ' + migrated + ' 个聊天记录到 IndexedDB');
-    } catch(e) {
-      console.error('[chatDB] 初始化失败:', e);
-      window._chatDbLoaded = true; // 即使失败也标记完成，避免死等
-    }
-  }
-
-  initChatDB();
-})();
-
 // localStorage 空间不够时，删最老的图片备份
 function cleanOldImageBackups() {
   var backupKeys = [];
@@ -8093,13 +8005,6 @@ function setChatHist(fid,h){localStorage.setItem('chat_'+fid,JSON.stringify(h))}
 
 // 打开聊天
 async function openChatPage(friendId){ 
-  // 🛡️ 保护机制：如果数据库还没加载完，等 100 毫秒再进
-  if (!window._chatDbLoaded) {
-    showToast("正在读取数据库...", "info");
-    setTimeout(function(){ openChatPage(friendId); }, 150);
-    return;
-  }
-
   var list = getFriends();
   
   // 1. 用 ID 找到这个好朋友对象
@@ -8172,6 +8077,7 @@ document.getElementById('ctInvoke').classList.toggle('loading', isBusy);
 }
 
 function closeChatPage(){
+  removeChatInlineCSS();
   applyCustomCSS(localStorage.getItem('customCSS') || '');
     disableMsgOnlyCSS();
   document.getElementById('chatPage').style.backgroundImage='none';
@@ -8191,20 +8097,76 @@ function closeChatPage(){
   }, 460);
 }
 
-function renderChatHist(){
-  if(!chatFriend)return;
-  var hist=getChatHist(chatFriend.id);
-  var body=document.getElementById('ctBody');
-  body.innerHTML='';
-  if(!hist.length)return;
+var _currentRenderFrom = 0;
+var _lastRenderFriendId = null;
+
+function renderChatHist(keepScroll){
+  if(!chatFriend) return;
+  
+  // 如果切换了聊天对象，强制重置翻页位置
+  if(_lastRenderFriendId !== chatFriend.id){
+    _currentRenderFrom = 0;
+    _lastRenderFriendId = chatFriend.id;
+    keepScroll = false;
+  }
+  
+  var hist = getChatHist(chatFriend.id);
+  
+  // 自动检测：如果当前分支是空的，但主线 chat_好友id 有数据，自动切回主线防止误以为数据丢了
+  if((!hist || hist.length === 0) && getActiveBranchId(chatFriend.id) !== 'main'){
+    var mainData = JSON.parse(localStorage.getItem('chat_' + chatFriend.id) || '[]');
+    if(mainData.length > 0){
+      setActiveBranchId(chatFriend.id, 'main');
+      hist = mainData;
+    }
+  }
+
+  var body = document.getElementById('ctBody');
+  var prevScrollTop = body.scrollTop;
+  
+  body.innerHTML = '';
+  if(!hist || !hist.length){
+    _currentRenderFrom = 0;
+    return;
+  }
   
   var RENDER_LIMIT = 50;
   var totalLen = hist.length;
-  var renderFrom = totalLen > RENDER_LIMIT ? totalLen - RENDER_LIMIT : 0;
-  var hiddenCount = renderFrom; 
+  var renderFrom;
   
-var avSet = getAvatarSettings(chatFriend ? chatFriend.id : null);
-var tsSet = getTimestampSettings(chatFriend ? chatFriend.id : null);    // ← 加上好友ID
+  if(keepScroll && _currentRenderFrom >= 0 && _currentRenderFrom < totalLen){
+    renderFrom = _currentRenderFrom;
+  } else {
+    renderFrom = totalLen > RENDER_LIMIT ? totalLen - RENDER_LIMIT : 0;
+  }
+  _currentRenderFrom = renderFrom;
+  
+  if(keepScroll) window._skipAutoScroll = true;
+  renderChatHistFrom(renderFrom);
+  
+  if(keepScroll){
+    body.scrollTop = prevScrollTop;
+    setTimeout(function(){ window._skipAutoScroll = false; }, 100);
+  } else {
+    scrollChatBottom();
+  }
+}
+
+function renderChatHistFrom(fromIdx){
+  if(!chatFriend) return;
+  _currentRenderFrom = fromIdx;
+  var hist = getChatHist(chatFriend.id);
+  var body = document.getElementById('ctBody');
+  if(!hist || !hist.length) return;
+  
+  var totalLen = hist.length;
+  if(fromIdx < 0 || fromIdx >= totalLen) fromIdx = Math.max(0, totalLen - 50);
+  
+  var RENDER_LIMIT = 50;
+  var hiddenCount = fromIdx;
+  
+  var avSet = getAvatarSettings(chatFriend.id);
+  var tsSet = getTimestampSettings(chatFriend.id);
   var prevRole = null;
   var lastCenterTs = 0;
   var interval = tsSet.centerTimeInterval * 60 * 1000;
@@ -8213,16 +8175,17 @@ var tsSet = getTimestampSettings(chatFriend ? chatFriend.id : null);    // ← �
     var loadMore = document.createElement('div');
     loadMore.className = 'ct-time';
     loadMore.style.cssText = 'cursor:pointer;color:#999;padding:12px 0 8px;font-size:11px;font-weight:600;letter-spacing:.3px;transition:opacity .2s';
-    loadMore.textContent = '↑ 还有 ' + hiddenCount + ' 条更早的消息，点击加载';
+    loadMore.textContent = '还有 ' + hiddenCount + ' 条更早的消息，点击加载';
     loadMore.onclick = function(){
-      var currentFrom = renderFrom;
-      renderFrom = currentFrom > RENDER_LIMIT ? currentFrom - RENDER_LIMIT : 0;
+      var currentFrom = fromIdx;
+      var newFrom = currentFrom > RENDER_LIMIT ? currentFrom - RENDER_LIMIT : 0;
+      
       var oldScrollHeight = body.scrollHeight;
       var oldScrollTop = body.scrollTop;
       
       window._skipAutoScroll = true;
       body.innerHTML = '';
-      renderChatHistFrom(renderFrom);
+      renderChatHistFrom(newFrom);
       
       var newScrollHeight = body.scrollHeight;
       body.scrollTop = oldScrollTop + (newScrollHeight - oldScrollHeight);
@@ -8231,119 +8194,124 @@ var tsSet = getTimestampSettings(chatFriend ? chatFriend.id : null);    // ← �
     body.appendChild(loadMore);
   }
   
-  for(var idx = renderFrom; idx < totalLen; idx++){
-    var m = hist[idx];
-    // 跳过RP消息
-if(m.rpMode) continue;
-    
-    if(tsSet.showCenterTime) {
-      var mTs = m.ts || 0;
-      if(!mTs && m.date) {
-        mTs = Date.now() - (totalLen - idx) * 60000;
-      }
-      if(mTs) {
-        if(idx === renderFrom || (mTs - lastCenterTs >= interval)) {
-          var timeDiv = document.createElement('div');
-          timeDiv.className = 'ct-time';
-          timeDiv.textContent = formatCenterTime(new Date(mTs));
-          body.appendChild(timeDiv);
-          lastCenterTs = mTs;
-        }
-      }
-    }
-    
-    if(avSet.frequency === 'top-bar' && m.role !== prevRole) {
-      var isMe = m.role === 'user';
-      var showThisTop = isMe
-        ? (avSet.visibility === 'all' || avSet.visibility === 'hide-theirs')
-        : (avSet.visibility === 'all' || avSet.visibility === 'hide-mine');
+  for(var idx = fromIdx; idx < totalLen; idx++){
+    try {
+      var m = hist[idx];
+      if(!m || m.rpMode) continue;
+      var msgContent = (m.content !== undefined && m.content !== null) ? String(m.content) : '';
+      var msgTime = m.time || '';
       
-      if(showThisTop) {
-        var barDiv = document.createElement('div');
-        barDiv.className = 'ct-top-avatar-bar' + (isMe ? ' is-me' : '');
-        var shapeClass = avSet.shape === 'square' ? ' square' : '';
-        
-        if(isMe) {
-          var myP = getActivePersona(chatFriend ? chatFriend.id : null);
-          barDiv.innerHTML = '<div class="ct-top-av' + shapeClass + '" style="width:\'+avSet.size+\'px;height:\'+avSet.size+\'px" onclick="showInnerVoice(this, true, ' + idx + ')"><span style="font-size:\'+Math.round(avSet.size*0.4)+\'px">' + 
-            myP.name.charAt(0).toUpperCase() + '</span></div>' +
-            '<div class="ct-top-av-name">' + escapeHTML(myP.name) + '</div>' +
-            '<div class="ct-inner-voice-popup is-me" id="ivPopup_me_' + idx + '"></div>';
-          if(myP.avatarKey) {
-            var avKey = myP.avatarKey;
-            if(avatarCache[avKey]) {
-              var topAvEl = barDiv.querySelector('.ct-top-av');
-              if(topAvEl) topAvEl.innerHTML = '<img src="' + avatarCache[avKey] + '">';
-            } else {
-              var barDivRef = barDiv;
-              dbGet(avKey).then(function(blob){
-                if(blob){
-                  if(!avatarCache[avKey]) avatarCache[avKey] = URL.createObjectURL(blob);
-                  if(barDivRef.parentElement){
-                    var avElRef = barDivRef.querySelector('.ct-top-av');
-                    if(avElRef) avElRef.innerHTML = '<img src="' + avatarCache[avKey] + '">';
-                  }
-                }
-              }).catch(function(){});
-            }
-          }
-        } else {
-          barDiv.innerHTML = '<div class="ct-top-av' + shapeClass + '" style="width:\'+avSet.size+\'px;height:\'+avSet.size+\'px" onclick="showInnerVoice(this, false, ' + idx + ')"><span style="font-size:\'+Math.round(avSet.size*0.4)+\'px">' + 
-            (chatFriend ? chatFriend.name.charAt(0).toUpperCase() : '?') + '</span></div>' +
-            '<div class="ct-top-av-name">' + escapeHTML(chatFriend ? chatFriend.name : '?') + '</div>' +
-            '<div class="ct-inner-voice-popup" id="ivPopup_' + idx + '"></div>';
-          if(chatFriend && chatFriend.avatarKey) {
-            var fAvKey = chatFriend.avatarKey;
-            if(avatarCache[fAvKey]) {
-              var topAvEl2 = barDiv.querySelector('.ct-top-av');
-              if(topAvEl2) topAvEl2.innerHTML = '<img src="' + avatarCache[fAvKey] + '">';
-            } else {
-              var barDivRef2 = barDiv;
-              dbGet(fAvKey).then(function(blob){
-                if(blob){
-                  if(!avatarCache[fAvKey]) avatarCache[fAvKey] = URL.createObjectURL(blob);
-                  if(barDivRef2.parentElement){
-                    var avElRef2 = barDivRef2.querySelector('.ct-top-av');
-                    if(avElRef2) avElRef2.innerHTML = '<img src="' + avatarCache[fAvKey] + '">';
-                  }
-                }
-              }).catch(function(){});
-            }
+      if(tsSet.showCenterTime) {
+        var mTs = m.ts || 0;
+        if(!mTs && m.date) {
+          mTs = Date.now() - (totalLen - idx) * 60000;
+        }
+        if(mTs) {
+          if(idx === fromIdx || (mTs - lastCenterTs >= interval)) {
+            var timeDiv = document.createElement('div');
+            timeDiv.className = 'ct-time';
+            timeDiv.textContent = formatCenterTime(new Date(mTs));
+            body.appendChild(timeDiv);
+            lastCenterTs = mTs;
           }
         }
-        body.appendChild(barDiv);
       }
-    }
-    
-    var showAvatar = true;
-    if(avSet.frequency === 'top-bar') {
-      showAvatar = false;
-    } else {
-      if(m.role === 'user') {
-        var showMine = (avSet.visibility === 'all' || avSet.visibility === 'hide-theirs');
-        if(!showMine) showAvatar = false;
+      
+      if(avSet.frequency === 'top-bar' && m.role !== prevRole) {
+        var isMe = m.role === 'user';
+        var showThisTop = isMe
+          ? (avSet.visibility === 'all' || avSet.visibility === 'hide-theirs')
+          : (avSet.visibility === 'all' || avSet.visibility === 'hide-mine');
+        
+        if(showThisTop) {
+          var barDiv = document.createElement('div');
+          barDiv.className = 'ct-top-avatar-bar' + (isMe ? ' is-me' : '');
+          var shapeClass = avSet.shape === 'square' ? ' square' : '';
+          
+          if(isMe) {
+            var myP = getActivePersona(chatFriend.id);
+            barDiv.innerHTML = '<div class="ct-top-av' + shapeClass + '" style="width:' + avSet.size + 'px;height:' + avSet.size + 'px" onclick="showInnerVoice(this, true, ' + idx + ')"><span style="font-size:' + Math.round(avSet.size*0.4) + 'px">' + 
+              myP.name.charAt(0).toUpperCase() + '</span></div>' +
+              '<div class="ct-top-av-name">' + escapeHTML(myP.name) + '</div>' +
+              '<div class="ct-inner-voice-popup is-me" id="ivPopup_me_' + idx + '"></div>';
+            if(myP.avatarKey) {
+              var avKey = myP.avatarKey;
+              if(avatarCache[avKey]) {
+                var topAvEl = barDiv.querySelector('.ct-top-av');
+                if(topAvEl) topAvEl.innerHTML = '<img src="' + avatarCache[avKey] + '">';
+              } else {
+                var barDivRef = barDiv;
+                dbGet(avKey).then(function(blob){
+                  if(blob){
+                    if(!avatarCache[avKey]) avatarCache[avKey] = URL.createObjectURL(blob);
+                    if(barDivRef.parentElement){
+                      var avElRef = barDivRef.querySelector('.ct-top-av');
+                      if(avElRef) avElRef.innerHTML = '<img src="' + avatarCache[avKey] + '">';
+                    }
+                  }
+                }).catch(function(){});
+              }
+            }
+          } else {
+            barDiv.innerHTML = '<div class="ct-top-av' + shapeClass + '" style="width:' + avSet.size + 'px;height:' + avSet.size + 'px" onclick="showInnerVoice(this, false, ' + idx + ')"><span style="font-size:' + Math.round(avSet.size*0.4) + 'px">' + 
+              (chatFriend ? chatFriend.name.charAt(0).toUpperCase() : '?') + '</span></div>' +
+              '<div class="ct-top-av-name">' + escapeHTML(chatFriend ? chatFriend.name : '?') + '</div>' +
+              '<div class="ct-inner-voice-popup" id="ivPopup_' + idx + '"></div>';
+            if(chatFriend && chatFriend.avatarKey) {
+              var fAvKey = chatFriend.avatarKey;
+              if(avatarCache[fAvKey]) {
+                var topAvEl2 = barDiv.querySelector('.ct-top-av');
+                if(topAvEl2) topAvEl2.innerHTML = '<img src="' + avatarCache[fAvKey] + '">';
+              } else {
+                var barDivRef2 = barDiv;
+                dbGet(fAvKey).then(function(blob){
+                  if(blob){
+                    if(!avatarCache[fAvKey]) avatarCache[fAvKey] = URL.createObjectURL(blob);
+                    if(barDivRef2.parentElement){
+                      var avElRef2 = barDivRef2.querySelector('.ct-top-av');
+                      if(avElRef2) avElRef2.innerHTML = '<img src="' + avatarCache[fAvKey] + '">';
+                    }
+                  }
+                }).catch(function(){});
+              }
+            }
+          }
+          body.appendChild(barDiv);
+        }
+      }
+      
+      var showAvatar = true;
+      if(avSet.frequency === 'top-bar') {
+        showAvatar = false;
       } else {
-        var showTheirs = (avSet.visibility === 'all' || avSet.visibility === 'hide-mine');
-        if(!showTheirs) showAvatar = false;
+        if(m.role === 'user') {
+          var showMine = (avSet.visibility === 'all' || avSet.visibility === 'hide-theirs');
+          if(!showMine) showAvatar = false;
+        } else {
+          var showTheirs = (avSet.visibility === 'all' || avSet.visibility === 'hide-mine');
+          if(!showTheirs) showAvatar = false;
+        }
+        if(showAvatar && avSet.frequency === 'first') {
+          showAvatar = (m.role !== prevRole);
+        } else if(showAvatar && avSet.frequency === 'last') {
+          var nextRole = (idx < totalLen - 1 && hist[idx + 1]) ? hist[idx + 1].role : null;
+          showAvatar = (m.role !== nextRole);
+        }
       }
-      if(showAvatar && avSet.frequency === 'first') {
-        showAvatar = (m.role !== prevRole);
-      } else if(showAvatar && avSet.frequency === 'last') {
-        var nextRole = (idx < totalLen - 1) ? hist[idx + 1].role : null;
-        showAvatar = (m.role !== nextRole);
-      }
+      
+      var needAvSlot = (avSet.frequency !== 'top-bar');
+      var rowEl = appendBubble(m.role, msgContent, msgTime, false, showAvatar, tsSet, needAvSlot, m.quote);
+      if(rowEl) rowEl.setAttribute('data-hist-idx', idx);
+      prevRole = m.role;
+    } catch(err) {
+      console.error('单条消息渲染跳过:', idx, err);
     }
-    
-    var needAvSlot = (avSet.frequency !== 'top-bar');
-    appendBubble(m.role, m.content, m.time, false, showAvatar, tsSet, needAvSlot, m.quote);
-    prevRole = m.role;
   }
-  
-  scrollChatBottom();
 }
 
 function renderChatHistFrom(fromIdx){
   if(!chatFriend) return;
+  _currentRenderFrom = fromIdx;
   var hist = getChatHist(chatFriend.id);
   var body = document.getElementById('ctBody');
   var totalLen = hist.length;
@@ -8360,7 +8328,7 @@ function renderChatHistFrom(fromIdx){
     var loadMore = document.createElement('div');
     loadMore.className = 'ct-time';
     loadMore.style.cssText = 'cursor:pointer;color:#999;padding:12px 0 8px;font-size:11px;font-weight:600;letter-spacing:.3px;transition:opacity .2s';
-    loadMore.textContent = '↑ 还有 ' + hiddenCount + ' 条更早的消息，点击加载';
+    loadMore.textContent = '还有 ' + hiddenCount + ' 条更早的消息，点击加载';
     loadMore.onclick = function(){
       var currentFrom = fromIdx;
       var newFrom = currentFrom > RENDER_LIMIT ? currentFrom - RENDER_LIMIT : 0;
@@ -8381,6 +8349,7 @@ function renderChatHistFrom(fromIdx){
   
   for(var idx = fromIdx; idx < totalLen; idx++){
     var m = hist[idx];
+    if(m.rpMode) continue;
     
     if(tsSet.showCenterTime) {
       var mTs = m.ts || 0;
@@ -8411,7 +8380,7 @@ function renderChatHistFrom(fromIdx){
         
         if(isMe) {
           var myP = getActivePersona(chatFriend.id);
-          barDiv.innerHTML = '<div class="ct-top-av' + shapeClass + '" style="width:\'+avSet.size+\'px;height:\'+avSet.size+\'px" onclick="showInnerVoice(this, true, ' + idx + ')"><span style="font-size:\'+Math.round(avSet.size*0.4)+\'px">' + 
+          barDiv.innerHTML = '<div class="ct-top-av' + shapeClass + '" style="width:' + avSet.size + 'px;height:' + avSet.size + 'px" onclick="showInnerVoice(this, true, ' + idx + ')"><span style="font-size:' + Math.round(avSet.size*0.4) + 'px">' + 
             myP.name.charAt(0).toUpperCase() + '</span></div>' +
             '<div class="ct-top-av-name">' + escapeHTML(myP.name) + '</div>' +
             '<div class="ct-inner-voice-popup is-me" id="ivPopup_me_' + idx + '"></div>';
@@ -8434,7 +8403,7 @@ function renderChatHistFrom(fromIdx){
             }
           }
         } else {
-          barDiv.innerHTML = '<div class="ct-top-av' + shapeClass + '" style="width:\'+avSet.size+\'px;height:\'+avSet.size+\'px" onclick="showInnerVoice(this, false, ' + idx + ')"><span style="font-size:\'+Math.round(avSet.size*0.4)+\'px">' + 
+          barDiv.innerHTML = '<div class="ct-top-av' + shapeClass + '" style="width:' + avSet.size + 'px;height:' + avSet.size + 'px" onclick="showInnerVoice(this, false, ' + idx + ')"><span style="font-size:' + Math.round(avSet.size*0.4) + 'px">' + 
             (chatFriend ? chatFriend.name.charAt(0).toUpperCase() : '?') + '</span></div>' +
             '<div class="ct-top-av-name">' + escapeHTML(chatFriend ? chatFriend.name : '?') + '</div>' +
             '<div class="ct-inner-voice-popup" id="ivPopup_' + idx + '"></div>';
@@ -8481,7 +8450,8 @@ function renderChatHistFrom(fromIdx){
     }
     
     var needAvSlot = (avSet.frequency !== 'top-bar');
-    appendBubble(m.role, m.content, m.time, false, showAvatar, tsSet, needAvSlot, m.quote);
+    var rowEl = appendBubble(m.role, m.content, m.time, false, showAvatar, tsSet, needAvSlot, m.quote);
+    if(rowEl) rowEl.setAttribute('data-hist-idx', idx);
     prevRole = m.role;
   }
 }
@@ -9847,7 +9817,7 @@ function showCtActionMenu(wrap){
   menu.onclick=function(e){e.stopPropagation()};
   
   var actions=[
-    // 1. 回复 (新加的)
+    // 1. 回复
     {icon:'<svg viewBox="0 0 24 24" style="stroke:#0a0a0a;fill:none;width:16px;height:16px"><polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/></svg>',fn:'ctActReply'}, 
     // 2. 编辑
     {icon:'<svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>',fn:'ctActEdit'},
@@ -9855,10 +9825,12 @@ function showCtActionMenu(wrap){
     {icon:'<svg viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>',fn:'ctActRetry'},
     // 4. 多选
     {icon:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><polyline points="9 11 12 14 16 6"/></svg>',fn:'ctActSelect'},
-    // 5. 收藏 (视觉效果)
+    // 5. 收藏
     {icon:'<svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',fn:'ctActFav'},
-    // 6. 删除
-    {icon:'<svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>',fn:'ctActDelete'}
+    // 6. 删除单条
+    {icon:'<svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>',fn:'ctActDelete'},
+    // 7. 删除以下（带向下箭头图标）
+    {icon:'<svg viewBox="0 0 24 24"><line x1="4" y1="6" x2="20" y2="6"/><polyline points="8 14 12 18 16 14"/><line x1="12" y1="10" x2="12" y2="18"/><line x1="4" y1="21" x2="20" y2="21"/></svg>',fn:'ctActDeleteBelow'}
   ];
 
   actions.forEach(function(a){
@@ -9873,7 +9845,6 @@ function showCtActionMenu(wrap){
   
   requestAnimationFrame(function(){
     requestAnimationFrame(function(){
-      // 水平居中，但不要超出边界
       var wrapW = wrap.offsetWidth;
       var menuW = menu.offsetWidth;
       var left = (wrapW - menuW) / 2;
@@ -9882,16 +9853,12 @@ function showCtActionMenu(wrap){
       var bodyRect = chatBody.getBoundingClientRect();
       var wrapRect = wrap.getBoundingClientRect();
       
-      // 菜单左边超出
       var menuLeftInView = wrapRect.left - bodyRect.left + left;
       if(menuLeftInView < 8) left = 8 - (wrapRect.left - bodyRect.left);
-      
-      // 菜单右边超出
       if(menuLeftInView + menuW > bodyRect.width - 8) left = bodyRect.width - 8 - menuW - (wrapRect.left - bodyRect.left);
       
       menu.style.left = Math.round(left) + 'px';
       
-      // 上方空间不够时，改为下方显示
       if(wrapRect.top - bodyRect.top < menu.offsetHeight + 16){
         menu.classList.add('menu-below');
       }
@@ -9907,7 +9874,6 @@ function closeCtActionMenu(){
   if(chatCurrentWrap){chatCurrentWrap.classList.remove('selected');chatCurrentWrap=null}
 }
 
-// 操作回调
 var editingBubbleWrap = null;
 
 function ctActEdit(wrap){
@@ -9916,7 +9882,6 @@ function ctActEdit(wrap){
   var bubble = wrap.querySelector('.ct-bubble');
   if(!bubble) return;
   
-  // ★ 克隆气泡，移除引用和时间戳，只取消息正文
   var temp = bubble.cloneNode(true);
   var q = temp.querySelector('.ct-msg-quote');
   if(q) q.remove();
@@ -9938,10 +9903,8 @@ function ctActReply(wrap) {
   var bubble = wrap.querySelector('.ct-bubble');
   if(!bubble) return;
   
-  // 优先用 data-raw 拿原始内容（图片、收藏卡片等特殊格式都能正确获取）
   var text = bubble.getAttribute('data-raw');
   if(!text){
-    // 兜底：从DOM文本提取
     var temp = bubble.cloneNode(true);
     var q = temp.querySelector('.ct-msg-quote');
     if(q) q.remove();
@@ -9952,7 +9915,6 @@ function ctActReply(wrap) {
   
   if(!text) return;
   
-  // 对图片消息做友好显示
   var displayText = text;
   if(text.match(/^\[图片[:：]/)) displayText = '[图片]';
   else if(text.match(/^\[实拍图片/)) displayText = '[图片]';
@@ -9968,7 +9930,6 @@ function ctActReply(wrap) {
   document.getElementById('ctMsgInput').focus();
 }
 
-// 点击预览区的 X 取消引用
 function cancelQuote() {
   currentQuoteText = null;
   document.getElementById('ctQuotePreview').classList.remove('show');
@@ -9984,7 +9945,6 @@ function saveEditMsg(){
   var bubble = editingBubbleWrap.querySelector('.ct-bubble');
   if(!bubble) { closeEditModal(); return; }
   
-  // 获取旧的纯文本内容（不含引用）
   var tempOld = bubble.cloneNode(true);
   var qOld = tempOld.querySelector('.ct-msg-quote');
   if(qOld) qOld.remove();
@@ -9995,11 +9955,8 @@ function saveEditMsg(){
   var newText = document.getElementById('ctEditTextarea').value.trim();
   if(!newText) { closeEditModal(); return; }
   
-  // 更新历史记录
   updateHistMsg(oldText, newText);
-  
-  // 重新渲染当前聊天（这样引用和头像显示都会保持正确）
-  renderChatHist();
+  renderChatHist(true);
   closeEditModal();
 }
 
@@ -10007,10 +9964,8 @@ function ctActRetry(wrap){
   var row = wrap.closest('.ct-row');
   if(!row || !chatFriend) return;
   
-  // 只对AI消息操作
   if(row.classList.contains('is-me')) return;
   
-  // ★ 克隆气泡，移除引用和时间戳，只取消息正文
   var bubble = wrap.querySelector('.ct-bubble');
   var temp = bubble.cloneNode(true);
   var q = temp.querySelector('.ct-msg-quote');
@@ -10021,7 +9976,6 @@ function ctActRetry(wrap){
   
   var hist = getChatHist(chatFriend.id);
   
-  // 在历史里找到当前这条消息的位置
   var currentIdx = -1;
   for(var i = hist.length - 1; i >= 0; i--){
     if(hist[i].content === currentText && hist[i].role === 'assistant'){
@@ -10031,29 +9985,21 @@ function ctActRetry(wrap){
   }
   if(currentIdx === -1) return;
   
-  // 往前找：找到本轮第一条 assistant 消息
   var startIdx = currentIdx;
   while(startIdx > 0 && hist[startIdx - 1].role === 'assistant'){
     startIdx--;
   }
   
-  // 往后找：找到本轮最后一条 assistant 消息
   var endIdx = currentIdx;
   while(endIdx < hist.length - 1 && hist[endIdx + 1].role === 'assistant'){
     endIdx++;
   }
   
-  // 从历史中删除本轮所有 AI 消息
   hist.splice(startIdx, endIdx - startIdx + 1);
   setChatHist(chatFriend.id, hist);
   
-  // 关掉菜单
   closeCtActionMenu();
-  
-  // 重新渲染（本轮 AI 气泡全部消失）
   renderChatHist();
-  
-  // 重新调用 API 生成新回复
   ctInvokeReply();
 }
 
@@ -10071,13 +10017,11 @@ function ctActRecall(wrap){
     text = temp.textContent.trim();
   }
   
-  // ★ 删除前：如果这条有心声，转移给前一条AI消息
   if(chatFriend){
     var h = getChatHist(chatFriend.id);
     for(var i = h.length - 1; i >= 0; i--){
       if(h[i].content === text && h[i].role === 'assistant'){
         if(h[i].innerVoice){
-          // 往前找上一条AI消息，把心声转移过去
           for(var j = i - 1; j >= 0; j--){
             if(h[j].role === 'assistant'){
               if(!h[j].innerVoice) h[j].innerVoice = h[i].innerVoice;
@@ -10095,35 +10039,30 @@ function ctActRecall(wrap){
   setTimeout(function(){row.style.maxHeight='0';row.style.margin='0';row.style.padding='0'},50);
   setTimeout(function(){
     row.remove();
-    if(chatFriend) renderChatHist();
+    if(chatFriend) renderChatHist(true);
   },350);
 }
 
-// 记录当前是不是处于多选状态
 var isMultiSelecting = false;
 
-// 1. 点菜单里的「多选」触发
 function ctActSelect(wrap){
   isMultiSelecting = true;
-  document.getElementById('ctInputArea').style.display = 'none'; // 隐藏输入框
-  document.getElementById('ctMultiBar').classList.add('show');   // 显示多选栏
-  wrap.classList.add('multi-selected'); // 默认把长按的这第一条勾选上
-  closeCtActionMenu(); // 关掉悬浮菜单
+  document.getElementById('ctInputArea').style.display = 'none';
+  document.getElementById('ctMultiBar').classList.add('show');
+  wrap.classList.add('multi-selected');
+  closeCtActionMenu();
 }
 
-// 2. 点气泡可以切换选中
 function toggleBubbleSelect(wrap){
-  if(!isMultiSelecting) return; // 如果不是多选状态，点击不生效
+  if(!isMultiSelecting) return;
   wrap.classList.toggle('multi-selected');
 }
 
-// 3. 退出多选
 function exitMultiSelect(){
   isMultiSelecting = false;
   document.getElementById('ctInputArea').style.display = 'block';
   document.getElementById('ctMultiBar').classList.remove('show');
   
-  // 清除所有的黑框标记
   document.querySelectorAll('.ct-bubble-wrap.multi-selected').forEach(function(el){
     el.classList.remove('multi-selected');
   });
@@ -10142,8 +10081,6 @@ function deleteSelected(){
   
   selected.forEach(function(wrap){
     var bubble=wrap.querySelector('.ct-bubble');
-    
-    // 优先用 data-raw 拿原始内容
     var text = bubble.getAttribute('data-raw');
     if(!text){
       var temp = bubble.cloneNode(true);
@@ -10164,13 +10101,12 @@ function deleteSelected(){
   
   setChatHist(chatFriend.id, hist);
   exitMultiSelect();
-  if(chatFriend) renderChatHist();
+  if(chatFriend) renderChatHist(true);
 }
 
 function ctActFav(wrap){
   var bubble = wrap.querySelector('.ct-bubble');
   
-  // 提取纯文本（排除引用和时间戳）
   var temp = bubble.cloneNode(true);
   var q = temp.querySelector('.ct-msg-quote');
   if(q) q.remove();
@@ -10179,19 +10115,15 @@ function ctActFav(wrap){
   var text = temp.textContent.trim();
   if(!text) return;
   
-  // 提取引用文本（如果有）
   var quoteEl = bubble.querySelector('.ct-msg-quote');
   var quoteText = quoteEl ? quoteEl.textContent.trim() : '';
   
-  // 判断是谁发的
   var row = wrap.closest('.ct-row');
   var isMe = row && row.classList.contains('is-me');
   
-  // 获取时间
   var timeEl = wrap.querySelector('.ct-bubble-time-below') || wrap.querySelector('.ct-bubble-time-outside');
   var timeText = timeEl ? timeEl.textContent.trim() : '';
   
-  // 去重检查
   var favs = getFavorites();
   var exists = favs.some(function(f){ return f.content === text && f.friendId === (chatFriend ? chatFriend.id : '') });
   if(exists){
@@ -10211,15 +10143,57 @@ function ctActFav(wrap){
   });
   setFavorites(favs);
   
-  // 视觉反馈
   bubble.style.transition = 'box-shadow .3s';
   bubble.style.boxShadow = '0 0 0 2px #e8b100';
   setTimeout(function(){ bubble.style.boxShadow = '' }, 800);
-  showToast('已收藏 ✓', 'ok');
+  showToast('已收藏', 'ok');
 }
 
 function ctActDelete(wrap){
   ctActRecall(wrap);
+}
+
+function ctActDeleteBelow(wrap){
+  if(!chatFriend) return;
+  var row = wrap.closest('.ct-row');
+  var bubble = wrap.querySelector('.ct-bubble');
+  var hist = getChatHist(chatFriend.id);
+  
+  var targetIdx = row && row.hasAttribute('data-hist-idx') ? parseInt(row.getAttribute('data-hist-idx')) : -1;
+  
+  if(targetIdx < 0 || targetIdx >= hist.length){
+    var rawText = bubble ? bubble.getAttribute('data-raw') : '';
+    if(!rawText && bubble){
+      var temp = bubble.cloneNode(true);
+      var q = temp.querySelector('.ct-msg-quote'); if(q) q.remove();
+      var ts = temp.querySelector('.ct-bubble-time-inside'); if(ts) ts.remove();
+      rawText = temp.textContent.trim();
+    }
+    for(var i = hist.length - 1; i >= 0; i--){
+      if(hist[i].content === rawText){
+        targetIdx = i;
+        break;
+      }
+    }
+  }
+  
+  if(targetIdx < 0) return;
+  
+  var delCount = hist.length - targetIdx;
+  if(!confirm('确定删除从这条消息开始的以下全部 ' + delCount + ' 条消息吗？\n（包含当前选中的这条消息）')) return;
+  
+  hist.splice(targetIdx);
+  setChatHist(chatFriend.id, hist);
+  
+  if(hist.length > 0){
+    var last = hist[hist.length - 1];
+    updateFriendLastMsg(last.content || '', last.time || '', chatFriend.id);
+  } else {
+    updateFriendLastMsg('', '', chatFriend.id);
+  }
+  
+  renderChatHist(true);
+  showToast('已删除以下 ' + delCount + ' 条消息', 'ok');
 }
 
 // 历史辅助
@@ -11323,8 +11297,6 @@ function openAvatarSettings() {
   toggleCtMenu();
 
   var friendId = chatFriend ? chatFriend.id : null;
-
-  // ★ 读取当前生效的设置（优先专属，没有就全局）
   var s = getAvatarSettings(friendId);
 
   document.getElementById('avSizeSlider').value = s.size;
@@ -11345,22 +11317,18 @@ function openAvatarSettings() {
 
   renderAvPreview();
 
-  // ★ 作用范围：如果之前存过专属设置就选"仅当前聊天"，否则选"全局"
-  var hasChatSettings = friendId ? !!localStorage.getItem('avatarSettings_' + friendId) : false;
-  var defaultScope = hasChatSettings ? 'chat' : 'global';
+  // 默认永远选中「全局 (global)」
   document.querySelectorAll('[data-av-scope]').forEach(function(el) {
-    el.classList.toggle('on', el.getAttribute('data-av-scope') === defaultScope);
+    el.classList.toggle('on', el.getAttribute('data-av-scope') === 'global');
   });
   var scopeField = document.getElementById('avScopeField');
   if(scopeField) scopeField.style.display = friendId ? 'block' : 'none';
 
-  // ★ 时间戳：同样读当前生效的
   var tsSet = getTimestampSettings(friendId);
 
-  var hasChatTsSettings = friendId ? !!localStorage.getItem('timestampSettings_' + friendId) : false;
-  var defaultTsScope = hasChatTsSettings ? 'chat' : 'global';
+  // 时间戳作用范围也默认选中「全局 (global)」
   document.querySelectorAll('[data-ts-scope]').forEach(function(el) {
-    el.classList.toggle('on', el.getAttribute('data-ts-scope') === defaultTsScope);
+    el.classList.toggle('on', el.getAttribute('data-ts-scope') === 'global');
   });
   var tsScopeField = document.getElementById('tsScopeField');
   if(tsScopeField) tsScopeField.style.display = friendId ? 'block' : 'none';
@@ -11561,7 +11529,7 @@ function saveAvatarSettings() {
   var freqActiveEl = document.querySelector('[data-freq].on');
   var frequency = freqActiveEl ? freqActiveEl.getAttribute('data-freq') : 'all';
   var scopeActiveEl = document.querySelector('[data-av-scope].on');
-  var avScope = scopeActiveEl ? scopeActiveEl.getAttribute('data-av-scope') : 'chat';
+  var avScope = scopeActiveEl ? scopeActiveEl.getAttribute('data-av-scope') : 'global';
   var shapeActiveEl = document.querySelector('[data-shape].on');
   var shape = shapeActiveEl ? shapeActiveEl.getAttribute('data-shape') : 'circle';
 
@@ -11574,16 +11542,15 @@ function saveAvatarSettings() {
   };
 
   if(avScope === 'global') {
-    // ★ 全局：写全局 key，不动任何聊天的专属 key
     localStorage.setItem('avatarSettings', JSON.stringify(settingsObj));
-    showToast('头像设置已全局保存', 'ok');
+    // 如果当前聊天之前存过单独的头像设置，清除掉它，确保全局设置立刻在当前聊天生效
+    if(chatFriend) localStorage.removeItem('avatarSettings_' + chatFriend.id);
+    showToast('头像设置已保存为全局默认', 'ok');
   } else if(chatFriend) {
-    // ★ 仅当前聊天：写专属 key
     localStorage.setItem('avatarSettings_' + chatFriend.id, JSON.stringify(settingsObj));
     showToast('已保存为 ' + chatFriend.name + ' 的专属设置', 'ok');
   }
 
-  // === 时间戳 ===
   var bubbleShowEl = document.querySelector('[data-ts-show].on');
   var showBubbleTime = bubbleShowEl ? (bubbleShowEl.getAttribute('data-ts-show') === 'on') : true;
   var posEl = document.querySelector('[data-ts-pos].on');
@@ -11600,16 +11567,17 @@ function saveAvatarSettings() {
   };
 
   var tsScopeEl = document.querySelector('[data-ts-scope].on');
-  var tsScope = tsScopeEl ? tsScopeEl.getAttribute('data-ts-scope') : 'chat';
+  var tsScope = tsScopeEl ? tsScopeEl.getAttribute('data-ts-scope') : 'global';
 
   if(tsScope === 'global') {
     localStorage.setItem('timestampSettings', JSON.stringify(tsObj));
+    if(chatFriend) localStorage.removeItem('timestampSettings_' + chatFriend.id);
   } else if(chatFriend) {
     localStorage.setItem('timestampSettings_' + chatFriend.id, JSON.stringify(tsObj));
   }
 
   closeModal('avatarSettingsModal');
-  reloadCurrentChat(); // ← 调用我们新写的刷新函数
+  reloadCurrentChat();
 }
 
 /* ===== 世界书系统 ===== */
@@ -11644,16 +11612,45 @@ function closeWbPage() {
 }
 
 var wbCurrentFilter = 'all';
+var wbCurrentFolderFilter = 'all';
 
 function setWbFilter(val){
   wbCurrentFilter = val;
   renderWbPage();
 }
 
+function setWbFolderFilter(val){
+  wbCurrentFolderFilter = val;
+  renderWbPage();
+}
+
+function getWbCollapsedFolders(){
+  try { return JSON.parse(localStorage.getItem('wbCollapsedFolders') || '{}'); }
+  catch(e) { return {}; }
+}
+
+function toggleWbFolderCollapse(folderId, sectionEl){
+  sectionEl.classList.toggle('open');
+  var map = getWbCollapsedFolders();
+  if(sectionEl.classList.contains('open')){
+    delete map[folderId];
+  } else {
+    map[folderId] = true;
+  }
+  localStorage.setItem('wbCollapsedFolders', JSON.stringify(map));
+}
+
 function renderWbPage(){
   var entries = getWbEntries();
   var folders = getWbFolders();
+  var collapsedMap = getWbCollapsedFolders();
   var container = document.getElementById('wbInnerContent');
+  
+  if(wbCurrentFolderFilter !== 'all' && wbCurrentFolderFilter !== '_uncat'){
+    if(!folders.some(function(f){ return f.id === wbCurrentFolderFilter; })){
+      wbCurrentFolderFilter = 'all';
+    }
+  }
   
   var total = entries.length;
   var alwaysCount = entries.filter(function(e){ return e.mode === 'always' }).length;
@@ -11682,14 +11679,30 @@ function renderWbPage(){
   
   html += '<div class="vinyl-wb-divider"></div>';
   
-  // === 筛选标签 ===
-  html += '<div class="vinyl-wb-filter">';
-  html += '<span class="vinyl-wb-chip ' + (wbCurrentFilter==='all'?'on':'off') + '" onclick="setWbFilter(\'all\')">ALL ' + total + '</span>';
+  // === 第一行筛选：属性筛选 ===
+  html += '<div class="vinyl-wb-filter" style="padding-bottom:6px">';
+  html += '<span class="vinyl-wb-chip ' + (wbCurrentFilter==='all'?'on':'off') + '" onclick="setWbFilter(\'all\')">全部 ' + total + '</span>';
   html += '<span class="vinyl-wb-chip ' + (wbCurrentFilter==='always'?'on':'off') + '" onclick="setWbFilter(\'always\')">常驻 ' + alwaysCount + '</span>';
   html += '<span class="vinyl-wb-chip ' + (wbCurrentFilter==='keyword'?'on':'off') + '" onclick="setWbFilter(\'keyword\')">关键词 ' + kwCount + '</span>';
   html += '<span class="vinyl-wb-chip ' + (wbCurrentFilter==='global'?'on':'off') + '" onclick="setWbFilter(\'global\')">全局 ' + globalCount + '</span>';
   html += '<span class="vinyl-wb-chip ' + (wbCurrentFilter==='chat'?'on':'off') + '" onclick="setWbFilter(\'chat\')">聊天 ' + chatCount + '</span>';
   html += '</div>';
+
+  // === 第二行筛选：合集（文件夹）切换栏 ===
+  if(folders.length > 0){
+    var uncatTotal = entries.filter(function(e){ return !e.folderId; }).length;
+    html += '<div class="vinyl-wb-filter" style="padding-top:2px;padding-bottom:12px">';
+    html += '<span class="vinyl-wb-chip ' + (wbCurrentFolderFilter==='all'?'on':'off') + '" onclick="setWbFolderFilter(\'all\')">全部合集</span>';
+    folders.forEach(function(f){
+      var fCount = entries.filter(function(e){ return e.folderId === f.id; }).length;
+      var isOn = wbCurrentFolderFilter === f.id;
+      html += '<span class="vinyl-wb-chip ' + (isOn?'on':'off') + '" onclick="setWbFolderFilter(\'' + f.id + '\')">' + escapeHTML(f.name) + ' ' + fCount + '</span>';
+    });
+    if(uncatTotal > 0){
+      html += '<span class="vinyl-wb-chip ' + (wbCurrentFolderFilter==='_uncat'?'on':'off') + '" onclick="setWbFolderFilter(\'_uncat\')">未分类 ' + uncatTotal + '</span>';
+    }
+    html += '</div>';
+  }
   
   html += '<div class="vinyl-wb-body">';
   
@@ -11700,53 +11713,58 @@ function renderWbPage(){
     html += '<div class="vinyl-wb-empty-desc">世界书可以设定世界观、背景、规则等<br>聊天时自动注入AI提示词</div>';
     html += '</div>';
   } else {
-    // 按筛选过滤
     var filtered = entries;
     if(wbCurrentFilter === 'always') filtered = entries.filter(function(e){ return e.mode === 'always' });
     else if(wbCurrentFilter === 'keyword') filtered = entries.filter(function(e){ return e.mode === 'keyword' });
     else if(wbCurrentFilter === 'global') filtered = entries.filter(function(e){ return e.scope === 'global' });
     else if(wbCurrentFilter === 'chat') filtered = entries.filter(function(e){ return e.scope === 'chat' });
     
-    // 未分类
     var unclassed = filtered.filter(function(e){ return !e.folderId });
     
-    // 文件夹
-    folders.forEach(function(f){
-      var folderEntries = filtered.filter(function(e){ return e.folderId === f.id });
-      // 只有全部模式或者文件夹里有匹配条目才显示
-      if(wbCurrentFilter !== 'all' && folderEntries.length === 0) return;
-      
-      html += '<div class="vinyl-wb-section open">';
-      html += '<div class="vinyl-wb-section-head" onclick="this.parentElement.classList.toggle(\'open\')">';
-      html += '<div class="vinyl-wb-section-tab"></div>';
-      html += '<span class="vinyl-wb-section-name">' + escapeHTML(f.name) + '</span>';
-      html += '<span class="vinyl-wb-section-num">' + folderEntries.length + '</span>';
-      html += '<div class="vinyl-wb-section-actions" onclick="event.stopPropagation()">';
-      html += '<div class="vinyl-wb-section-btn" onclick="renameWbFolder(\'' + f.id + '\')"><svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></div>';
-      html += '<div class="vinyl-wb-section-btn" onclick="deleteWbFolder(\'' + f.id + '\')"><svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg></div>';
-      html += '</div>';
-      html += '<div class="vinyl-wb-section-arrow"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></div>';
-      html += '</div>';
-      html += '<div class="vinyl-wb-section-items">';
-      
-      if(folderEntries.length === 0){
-        html += '<div style="padding:12px 8px;font-size:11px;color:#bbb;font-style:italic">空文件夹</div>';
-      }
-      folderEntries.forEach(function(e){
-        html += renderVinylRecord(e);
+    // 渲染文件夹（合集）
+    if(wbCurrentFolderFilter !== '_uncat'){
+      folders.forEach(function(f){
+        if(wbCurrentFolderFilter !== 'all' && wbCurrentFolderFilter !== f.id) return;
+        var folderEntries = filtered.filter(function(e){ return e.folderId === f.id });
+        if(wbCurrentFilter !== 'all' && folderEntries.length === 0 && wbCurrentFolderFilter === 'all') return;
+        
+        // 记住用户的折叠状态：如果被折叠过就不加 open，但如果在顶部单独选中了该合集则直接展开
+        var isOpen = !collapsedMap[f.id] || (wbCurrentFolderFilter === f.id);
+        
+        html += '<div class="vinyl-wb-section' + (isOpen ? ' open' : '') + '">';
+        html += '<div class="vinyl-wb-section-head" onclick="toggleWbFolderCollapse(\'' + f.id + '\', this.parentElement)">';
+        html += '<div class="vinyl-wb-section-tab"></div>';
+        html += '<span class="vinyl-wb-section-name">' + escapeHTML(f.name) + '</span>';
+        html += '<span class="vinyl-wb-section-num">' + folderEntries.length + '</span>';
+        html += '<div class="vinyl-wb-section-actions" onclick="event.stopPropagation()">';
+        html += '<div class="vinyl-wb-section-btn" onclick="renameWbFolder(\'' + f.id + '\')"><svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></div>';
+        html += '<div class="vinyl-wb-section-btn" onclick="deleteWbFolder(\'' + f.id + '\')"><svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg></div>';
+        html += '</div>';
+        html += '<div class="vinyl-wb-section-arrow"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></div>';
+        html += '</div>';
+        html += '<div class="vinyl-wb-section-items">';
+        
+        if(folderEntries.length === 0){
+          html += '<div style="padding:12px 8px;font-size:11px;color:#bbb;font-style:italic">空文件夹</div>';
+        }
+        folderEntries.forEach(function(e){
+          html += renderVinylRecord(e);
+        });
+        html += '<div class="vinyl-wb-add-in-folder"><span onclick="wbNewEntry(\'' + f.id + '\')">+ 在此文件夹新建</span></div>';
+        html += '</div></div>';
       });
-      html += '<div class="vinyl-wb-add-in-folder"><span onclick="wbNewEntry(\'' + f.id + '\')">+ 在此文件夹新建</span></div>';
-      html += '</div></div>';
-    });
+    }
     
-    // 未分类
-    if(unclassed.length > 0 || wbCurrentFilter === 'all'){
-      if(folders.length > 0 || unclassed.length > 0){
-        html += '<div class="vinyl-wb-uncat-title">Uncategorized</div>';
+    // 渲染未分类
+    if(wbCurrentFolderFilter === 'all' || wbCurrentFolderFilter === '_uncat'){
+      if(unclassed.length > 0 || (wbCurrentFilter === 'all' && wbCurrentFolderFilter === '_uncat')){
+        if(folders.length > 0 || unclassed.length > 0){
+          html += '<div class="vinyl-wb-uncat-title">Uncategorized</div>';
+        }
+        unclassed.forEach(function(e){
+          html += renderVinylRecord(e);
+        });
       }
-      unclassed.forEach(function(e){
-        html += renderVinylRecord(e);
-      });
     }
   }
   
@@ -11755,7 +11773,6 @@ function renderWbPage(){
   
   container.innerHTML = html;
   
-  // 底栏深色适配
   var bar = document.getElementById('wbBottomBar');
   if(bar){
     var isDark = document.documentElement.getAttribute('data-theme') === 'dark';
@@ -14044,21 +14061,129 @@ function deleteCssPreset(idx){
   showCssStatus('预设「' + name + '」已删除', 'ok');
 }
 
-// 进入聊天时切换到专属CSS
+// 进入聊天时切换到专属CSS，并叠加最高优先级的「聊天框内自定义CSS」
 function applyCssForCurrentChat(){
   var globalCSS = localStorage.getItem('customCSS') || '';
   
   if(chatFriend){
     var chatCSS = localStorage.getItem('customCSS_' + chatFriend.id);
     if(chatCSS !== null && chatCSS !== ''){
-      // ★ 有专属CSS：用专属的替换全局
       applyCustomCSS(chatCSS, 'global');
-      return;
+    } else {
+      applyCustomCSS(globalCSS, 'global');
     }
+    // 叠加当前聊天框内独立CSS（层级最高，排在所有style标签最后）
+    applyChatInlineCSS(chatFriend.id);
+    return;
   }
   
-  // ★ 没有专属CSS：恢复全局
   applyCustomCSS(globalCSS, 'global');
+  removeChatInlineCSS();
+}
+
+function getChatInlineCSS(friendId){
+  if(!friendId) return '';
+  return localStorage.getItem('chatInlineCSS_' + friendId) || '';
+}
+
+function setChatInlineCSS(friendId, css){
+  if(!friendId) return;
+  if(css){
+    localStorage.setItem('chatInlineCSS_' + friendId, css);
+  } else {
+    localStorage.removeItem('chatInlineCSS_' + friendId);
+  }
+}
+
+function applyChatInlineCSS(friendId){
+  var el = document.getElementById('chatInlineCSSStyle');
+  var css = getChatInlineCSS(friendId);
+  if(!css || !css.trim()){
+    if(el) el.remove();
+    return;
+  }
+  if(!el){
+    el = document.createElement('style');
+    el.id = 'chatInlineCSSStyle';
+  }
+  // 每次都重新 appendChild 到 head 最末尾，保证它的优先级永远高于原本的自定义CSS
+  document.head.appendChild(el);
+  el.textContent = scopeCssSelectors(css, '#chatPage');
+}
+
+function removeChatInlineCSS(){
+  var el = document.getElementById('chatInlineCSSStyle');
+  if(el) el.remove();
+}
+
+function openChatInlineCssModal(){
+  toggleCtMenu();
+  if(!chatFriend) return;
+  
+  var old = document.getElementById('chatInlineCssOverlay');
+  if(old) old.remove();
+  
+  var currentCss = getChatInlineCSS(chatFriend.id);
+  var overlay = document.createElement('div');
+  overlay.id = 'chatInlineCssOverlay';
+  overlay.className = 'modal-overlay show';
+  overlay.onclick = function(e){ if(e.target === overlay) closeChatInlineCssModal(); };
+  
+  overlay.innerHTML = '<div class="modal-panel" onclick="event.stopPropagation()" style="max-height:88vh">' +
+    '<div class="modal-bar"></div>' +
+    '<div class="modal-title">聊天框专属 CSS（' + escapeHTML(chatFriend.name) + '）<button class="modal-close" onclick="closeChatInlineCssModal()">✕</button></div>' +
+    '<div style="font-size:11px;color:var(--c3);margin-bottom:12px;line-height:1.6">' +
+      '此处的 CSS 仅在当前与 <strong>' + escapeHTML(chatFriend.name) + '</strong> 的聊天框内生效，退出聊天自动卸载。<br>' +
+      '优先级关系：<strong>本聊天框专属 CSS &gt; 设置里的自定义 CSS</strong>。' +
+    '</div>' +
+    '<div class="field">' +
+      '<textarea id="chatInlineCssInput" class="css-editor-textarea" style="min-height:220px" placeholder="/* 仅在本聊天框生效的样式，例如： */&#10;.ct-row.is-me .ct-bubble { background: #333 !important; }&#10;.ct-row:not(.is-me) .ct-bubble { background: #fff !important; }" spellcheck="false">' + escapeHTML(currentCss) + '</textarea>' +
+    '</div>' +
+    '<button class="btn btn-primary" onclick="saveChatInlineCssModal()">保存并应用</button>' +
+    '<button class="btn btn-secondary" onclick="clearChatInlineCssModal()">清除本聊天框样式</button>' +
+    '<button class="btn btn-secondary" onclick="closeChatInlineCssModal()">取消</button>' +
+  '</div>';
+  
+  document.body.appendChild(overlay);
+  
+  // 实时预览输入
+  var ta = document.getElementById('chatInlineCssInput');
+  ta.addEventListener('input', function(){
+    var el = document.getElementById('chatInlineCSSStyle');
+    if(!el){
+      el = document.createElement('style');
+      el.id = 'chatInlineCSSStyle';
+    }
+    document.head.appendChild(el);
+    el.textContent = scopeCssSelectors(ta.value, '#chatPage');
+  });
+}
+
+function closeChatInlineCssModal(){
+  var ov = document.getElementById('chatInlineCssOverlay');
+  if(ov) ov.remove();
+  // 恢复已保存的状态（取消未保存的实时预览）
+  if(chatFriend) applyChatInlineCSS(chatFriend.id);
+}
+
+function saveChatInlineCssModal(){
+  if(!chatFriend) return;
+  var css = document.getElementById('chatInlineCssInput').value.trim();
+  setChatInlineCSS(chatFriend.id, css);
+  applyChatInlineCSS(chatFriend.id);
+  var ov = document.getElementById('chatInlineCssOverlay');
+  if(ov) ov.remove();
+  showToast('本聊天框专属样式已保存', 'ok');
+}
+
+function clearChatInlineCssModal(){
+  if(!chatFriend) return;
+  if(!confirm('确定清除当前聊天框的独立 CSS 吗？')) return;
+  setChatInlineCSS(chatFriend.id, '');
+  removeChatInlineCSS();
+  var ov = document.getElementById('chatInlineCssOverlay');
+  if(ov) ov.remove();
+  showToast('已清除本聊天框专属样式', 'ok');
 }
 
 function clearAllCache(){
@@ -15079,13 +15204,33 @@ function renderFloatPanel(){
   var body = document.getElementById('floatPanelBody');
   var presets = getPresets();
   var currentModel = localStorage.getItem('selectedModel') || '';
+  var currentTemp = parseFloat(localStorage.getItem('temperature') || '0.70').toFixed(2);
 
-  document.getElementById('floatCurrentModel').textContent = '当前: ' + (currentModel || '未设置');
+  document.getElementById('floatCurrentModel').textContent = '当前: ' + (currentModel || '未设置') + ' · 温度 ' + currentTemp;
 
   var html = '';
+
+  // 1. 温度调节区
+  html += '<div class="float-panel-section" style="padding:4px 2px 8px;border-bottom:1px solid var(--c6);margin-bottom:10px">';
+  html += '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">';
+  html += '<span class="float-panel-section-title" style="margin:0">温度 Temperature</span>';
+  html += '<span id="floatTempVal" style="font-size:12px;font-weight:700;color:var(--accent)">' + currentTemp + '</span>';
+  html += '</div>';
+  html += '<input type="range" min="0" max="2" step="0.05" value="' + currentTemp + '" style="width:100%" oninput="onFloatTempInput(this.value)" onchange="saveFloatTemp(this.value)">';
+  html += '</div>';
+
+  // 2. 更换默认模型（支持直接输入或点选下方列表）
+  html += '<div class="float-panel-section" style="padding-bottom:8px;border-bottom:1px solid var(--c6);margin-bottom:10px">';
+  html += '<div class="float-panel-section-title">更换默认模型</div>';
+  html += '<div style="display:flex;gap:6px">';
+  html += '<input type="text" id="floatCustomModelInput" value="' + escapeAttr(currentModel) + '" placeholder="输入或选择模型名..." style="flex:1;height:30px;padding:0 8px;border:1px solid var(--c5);border-radius:8px;font-size:11px;background:var(--c7);color:var(--c1);outline:none;font-family:inherit" onkeydown="if(event.key===\'Enter\')applyFloatCustomModel()">';
+  html += '<button onclick="applyFloatCustomModel()" style="height:30px;padding:0 10px;border:none;border-radius:8px;background:var(--accent);color:#fff;font-size:11px;font-weight:600;cursor:pointer;flex-shrink:0">设为默认</button>';
+  html += '</div>';
+  html += '</div>';
+
   var presetKeys = Object.keys(presets);
 
-  // 预设列表
+  // 3. 预设方案列表
   if(presetKeys.length > 0){
     html += '<div class="float-panel-section">';
     html += '<div class="float-panel-section-title">预设方案</div>';
@@ -15102,13 +15247,13 @@ function renderFloatPanel(){
     html += '</div>';
   }
 
-  // 缓存的模型列表
+  // 4. 缓存的模型列表
   var cachedModels = [];
   try{ cachedModels = JSON.parse(localStorage.getItem('cachedModels') || '[]'); }catch(e){}
 
   if(cachedModels.length > 0){
     html += '<div class="float-panel-section">';
-    html += '<div class="float-panel-section-title">模型</div>';
+    html += '<div class="float-panel-section-title">模型列表（点击设为默认）</div>';
     html += '<div class="float-model-list">';
     cachedModels.forEach(function(m){
       var id = m.id || m;
@@ -15122,13 +15267,41 @@ function renderFloatPanel(){
   }
 
   if(presetKeys.length === 0 && cachedModels.length === 0){
-    html += '<div class="float-panel-empty">';
-    html += '<div class="float-panel-empty-title">暂无预设和模型</div>';
-    html += '<div class="float-panel-empty-desc">先在设置里保存预设方案<br>或点击下方「拉取模型列表」</div>';
+    html += '<div class="float-panel-empty" style="padding:12px">';
+    html += '<div class="float-panel-empty-desc">点击下方「拉取模型列表」获取可用模型</div>';
     html += '</div>';
   }
 
   body.innerHTML = html;
+}
+
+function onFloatTempInput(val){
+  var v = parseFloat(val).toFixed(2);
+  var el = document.getElementById('floatTempVal');
+  if(el) el.textContent = v;
+  var currentModel = localStorage.getItem('selectedModel') || '';
+  document.getElementById('floatCurrentModel').textContent = '当前: ' + (currentModel || '未设置') + ' · 温度 ' + v;
+}
+
+function saveFloatTemp(val){
+  var v = parseFloat(val).toFixed(2);
+  localStorage.setItem('temperature', v);
+  var slider = document.getElementById('tempSlider');
+  var tempVal = document.getElementById('tempVal');
+  if(slider) slider.value = v;
+  if(tempVal) tempVal.textContent = v;
+  showToast('温度已设为 ' + v, 'ok');
+}
+
+function applyFloatCustomModel(){
+  var input = document.getElementById('floatCustomModelInput');
+  if(!input) return;
+  var modelId = input.value.trim();
+  if(!modelId){
+    showToast('请输入模型名称', 'err');
+    return;
+  }
+  switchModelFromFloat(modelId);
 }
 
 function switchPresetFromFloat(name){
@@ -15155,10 +15328,36 @@ function switchPresetFromFloat(name){
 
 function switchModelFromFloat(modelId){
   localStorage.setItem('selectedModel', modelId);
-  document.getElementById('modelSelect').innerHTML = '<option value="' + modelId + '" selected>' + modelId + '</option>';
+  var sel = document.getElementById('modelSelect');
+  if(sel){
+    var found = false;
+    for(var i = 0; i < sel.options.length; i++){
+      if(sel.options[i].value === modelId){
+        sel.options[i].selected = true;
+        found = true;
+        break;
+      }
+    }
+    if(!found){
+      var opt = document.createElement('option');
+      opt.value = modelId;
+      opt.textContent = modelId;
+      opt.selected = true;
+      sel.appendChild(opt);
+    }
+  }
+  // 如果当前选中了某个预设，同步更新该预设里的默认模型
+  var presetSel = document.getElementById('presetSelect');
+  if(presetSel && presetSel.value){
+    var presets = getPresets();
+    if(presets[presetSel.value]){
+      presets[presetSel.value].model = modelId;
+      localStorage.setItem('apiPresets', JSON.stringify(presets));
+    }
+  }
   updateFloatBallUI();
   renderFloatPanel();
-  showToast('模型: ' + modelId, 'ok');
+  showToast('默认模型已更换为: ' + modelId, 'ok');
 }
 
 function updateFloatBallUI(){
@@ -20214,42 +20413,38 @@ async function ghRestore(){
   if(!confirm('从 GitHub 恢复数据？\n\n这会用云端数据覆盖本地所有内容。\n建议先导出一份本地备份以防万一。')) return;
   
   showGhStatus('正在从 GitHub 下载...', 'info');
-
+  
   try{
     var filePath = 'backup.json.gz';
+var res = await fetch('https://api.github.com/repos/' + cfg.user + '/' + cfg.repo + '/contents/' + filePath, {
+  headers: { 'Authorization': 'token ' + cfg.token, 'Accept': 'application/vnd.github.v3+json' }
+});
+if(res.status === 404){
+  filePath = 'backup.json';
+  res = await fetch('https://api.github.com/repos/' + cfg.user + '/' + cfg.repo + '/contents/' + filePath, {
+    headers: { 'Authorization': 'token ' + cfg.token, 'Accept': 'application/vnd.github.v3+json' }
+  });
+}
     
-    // 先获取文件的 sha（用 contents API 只拿元数据，不拿内容）
-    var metaRes = await fetch('https://api.github.com/repos/' + cfg.user + '/' + cfg.repo + '/contents/' + filePath, {
-      headers: { 'Authorization': 'token ' + cfg.token, 'Accept': 'application/vnd.github.v3+json' }
-    });
-    if(metaRes.status === 404){
-      filePath = 'backup.json';
-      metaRes = await fetch('https://api.github.com/repos/' + cfg.user + '/' + cfg.repo + '/contents/' + filePath, {
-        headers: { 'Authorization': 'token ' + cfg.token, 'Accept': 'application/vnd.github.v3+json' }
-      });
-    }
-    if(metaRes.status === 404){
+    if(res.status === 404){
       showGhStatus('云端没有备份文件，请先备份一次', 'err');
       return;
     }
-    if(!metaRes.ok) throw new Error('获取文件信息失败: HTTP ' + metaRes.status);
+    if(!res.ok) throw new Error('HTTP ' + res.status);
     
-    var metaData = await metaRes.json();
-    var fileSha = metaData.sha;
-    var fileSize = metaData.size || 0;
+    var fileData = await res.json();
+    var content = fileData.content;
     
-    showGhStatus('正在下载 (' + (fileSize/1024/1024).toFixed(1) + ' MB)...', 'info');
+    showGhStatus('正在解析数据...', 'info');
     
-    // 用 Git Blob API 下载完整文件（支持大文件）
-    var blobRes = await fetch('https://api.github.com/repos/' + cfg.user + '/' + cfg.repo + '/git/blobs/' + fileSha, {
-      headers: { 'Authorization': 'token ' + cfg.token, 'Accept': 'application/vnd.github.v3.raw' }
-    });
-    if(!blobRes.ok) throw new Error('下载失败: HTTP ' + blobRes.status);
-    
-    var dlBlob = await blobRes.blob();
-    showGhStatus('正在解压 (' + (dlBlob.size/1024/1024).toFixed(1) + ' MB)...', 'info');
-    var jsonStr = await decompressData(dlBlob);
-    var data = JSON.parse(jsonStr);
+    // base64 解码
+    var raw = atob(content.replace(/\n/g, ''));
+var bytes = new Uint8Array(raw.length);
+for(var bi = 0; bi < raw.length; bi++) bytes[bi] = raw.charCodeAt(bi);
+var dlBlob = new Blob([bytes]);
+showGhStatus('正在解压...', 'info');
+var jsonStr = await decompressData(dlBlob);
+var data = JSON.parse(jsonStr);
     
     if(!data._ggphone_backup) throw new Error('文件格式不正确');
     
@@ -20544,31 +20739,129 @@ function renderDevRawTab(){
   return html;
 }
 
+var _devPromptFilter = 'all'; // 'all' | 'persona' | 'wb' | 'mem' | 'other'
+
+function setDevPromptFilter(f){
+  _devPromptFilter = f;
+  renderDevPanel();
+}
+
+function getParsedPromptSections(f){
+  var mood = localStorage.getItem('moodVal') || '77';
+  var moodText = getMoodDesc(+mood);
+  var activeP = getActivePersona(f.id);
+  var hist = getChatHist(f.id);
+  var recentMessages = hist.slice(-10);
+  var wbInjection = buildWbInjection(f.id, recentMessages);
+  var memories = getMemoriesForPrompt(f.id);
+  var fullPrompt = buildSysPrompt(f);
+
+  // 1. 人设部分（好友设定 + 我方人设 + 心情）
+  var personaPart = '【角色设定：' + f.name + '】\n';
+  if(f.relation) personaPart += '关系：' + f.relation + '\n';
+  if(f.tags && f.tags.length) personaPart += '性格标签：' + f.tags.join('、') + '\n';
+  personaPart += (f.bio ? f.bio : '（未填写详细设定）') + '\n\n';
+  personaPart += '【我方人设：' + activeP.name + '】\n';
+  personaPart += (activeP.bio ? activeP.bio : '（未填写详细设定）') + '\n';
+  personaPart += '当前心情：' + mood + '/100（' + moodText + '）';
+
+  // 2. 世界书部分（区分系统注入、用户前注入、AI前注入）
+  var wbPart = '';
+  if(wbInjection.system) wbPart += '【系统提示词注入 (system)】\n' + wbInjection.system + '\n\n';
+  if(wbInjection.user) wbPart += '【用户消息前注入 (user)】\n' + wbInjection.user + '\n\n';
+  if(wbInjection.assistant) wbPart += '【AI回复前注入 (assistant)】\n' + wbInjection.assistant + '\n\n';
+  wbPart = wbPart.trim() || '（当前对话未触发或未挂载任何世界书条目）';
+
+  // 3. 记忆与图库部分
+  var memPart = '【AI记忆 (' + memories.length + '条)】\n';
+  if(memories.length > 0){
+    memories.forEach(function(mem){
+      var prefix = mem.level === 'important' ? '[重要] ' : '[一般] ';
+      memPart += prefix + mem.content + '\n';
+    });
+  } else {
+    memPart += '（暂无记忆）\n';
+  }
+  var galleryPrompt = getGalleryForPrompt(f.id);
+  memPart += '\n' + (galleryPrompt ? galleryPrompt : '【用户图库】\n（图库为空或未开启）');
+
+  // 4. 其他部分（现实感知 + 输出格式规则）
+  var otherPart = '';
+  var sense = getSenseSettings(f.id);
+  otherPart += '【现实感知状态】' + (sense.enabled ? ('已开启（级别：' + sense.level + '）') : '未开启') + '\n\n';
+  var ruleIdx = fullPrompt.indexOf('=== 规则 ===');
+  if(ruleIdx >= 0){
+    var endRuleIdx = fullPrompt.indexOf('\n[设定]\n');
+    otherPart += (endRuleIdx >= 0 ? fullPrompt.substring(ruleIdx, endRuleIdx) : fullPrompt.substring(ruleIdx)).trim();
+  }
+
+  return {
+    all: fullPrompt,
+    persona: personaPart,
+    wb: wbPart,
+    mem: memPart,
+    other: otherPart
+  };
+}
+
 function renderDevPromptTab(){
   if(!chatFriend) return '';
-  var prompt = buildSysPrompt(chatFriend);
-  var charCount = prompt.length;
-  var tokenEstimate = Math.round(charCount / 2); // 粗略估算
+  var sections = getParsedPromptSections(chatFriend);
+  var currentText = sections[_devPromptFilter] || sections.all;
+  var charCount = currentText.length;
+  var totalCharCount = sections.all.length;
+  var tokenEstimate = Math.round(charCount / 2);
   
   var html = '<div class="dev-section">';
-  html += '<div class="dev-section-title">System Prompt</div>';
+  html += '<div class="dev-section-title">System Prompt Inspector</div>';
   
-  html += '<div style="display:flex;gap:12px;margin-bottom:12px">';
-  html += '<div class="dev-stat" style="flex:1"><div class="dev-stat-label">Chars</div><div class="dev-stat-val">' + charCount.toLocaleString() + '</div></div>';
-  html += '<div class="dev-stat" style="flex:1"><div class="dev-stat-label">~Tokens</div><div class="dev-stat-val">' + tokenEstimate.toLocaleString() + '</div></div>';
+  // 统计栏
+  html += '<div style="display:flex;gap:8px;margin-bottom:12px">';
+  html += '<div class="dev-stat" style="flex:1"><div class="dev-stat-label">当前块字数</div><div class="dev-stat-val">' + charCount.toLocaleString() + '</div></div>';
+  html += '<div class="dev-stat" style="flex:1"><div class="dev-stat-label">总提示词字数</div><div class="dev-stat-val">' + totalCharCount.toLocaleString() + '</div></div>';
+  html += '<div class="dev-stat" style="flex:1"><div class="dev-stat-label">预估 Tokens</div><div class="dev-stat-val">' + tokenEstimate.toLocaleString() + '</div></div>';
+  html += '</div>';
+
+  // 分类切换按钮栏
+  var tabs = [
+    { key: 'all', label: '全部 (' + sections.all.length + ')' },
+    { key: 'persona', label: '人设 (' + sections.persona.length + ')' },
+    { key: 'wb', label: '世界书 (' + (sections.wb.indexOf('未触发') >= 0 ? 0 : sections.wb.length) + ')' },
+    { key: 'mem', label: '记忆/图库 (' + sections.mem.length + ')' },
+    { key: 'other', label: '其他规则 (' + sections.other.length + ')' }
+  ];
+  html += '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">';
+  tabs.forEach(function(t){
+    var isOn = _devPromptFilter === t.key;
+    var btnClass = isOn ? 'dev-btn dev-btn-primary' : 'dev-btn dev-btn-ghost';
+    html += '<button class="' + btnClass + '" style="height:28px;padding:0 10px;font-size:10px" onclick="setDevPromptFilter(\'' + t.key + '\')">' + t.label + '</button>';
+  });
   html += '</div>';
   
-  html += '<div class="dev-prompt-view" id="devPromptView">' + escapeHTML(prompt) + '</div>';
+  // 提示词内容展示框
+  html += '<div class="dev-prompt-view" id="devPromptView" style="max-height:340px">' + escapeHTML(currentText) + '</div>';
   
+  // 复制操作行
   html += '<div class="dev-btn-row">';
-  html += '<button class="dev-btn dev-btn-primary" onclick="devCopyPrompt()">复制全部</button>';
-  html += '<button class="dev-btn dev-btn-ghost" onclick="devCopyPromptSection(\'记忆\')">复制记忆段</button>';
-  html += '<button class="dev-btn dev-btn-ghost" onclick="devCopyPromptSection(\'图库\')">复制图库段</button>';
-  html += '<button class="dev-btn dev-btn-ghost" onclick="devCopyPromptSection(\'规则\')">复制规则段</button>';
+  html += '<button class="dev-btn dev-btn-primary" onclick="devCopyCurrentPromptView()">复制当前显示内容</button>';
+  html += '<button class="dev-btn dev-btn-ghost" onclick="devCopyPrompt()">复制完整提示词</button>';
   html += '</div>';
   
   html += '</div>';
   return html;
+}
+
+function devCopyCurrentPromptView(){
+  if(!chatFriend) return;
+  var sections = getParsedPromptSections(chatFriend);
+  var text = sections[_devPromptFilter] || sections.all;
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(function(){
+      showToast('已复制当前模块 (' + text.length + '字)', 'ok');
+    });
+  } else {
+    fallbackCopy(text);
+  }
 }
 
 function renderDevEditorTab(hist){
@@ -21358,25 +21651,24 @@ function vcMaybeIncomingCall(friendId){
   return; 
 }
 
-/* ===== 从聊天页发起视频通话 ===== */
+// ---- 从聊天页发起视频通话 ----
+// 在聊天菜单里添加入口：在 ct-menu 的 HTML 中添加一个菜单项
+// 这里用JS动态注入
 (function(){
   var menu = document.querySelector('#ctMenuOverlay .ct-menu');
   if(!menu) return;
   
+  // 在"更多设置"之前插入
   var firstItem = menu.querySelector('.ct-menu-item');
   if(!firstItem) return;
   
   var vcItem = document.createElement('div');
   vcItem.className = 'ct-menu-item';
-  vcItem.onclick = function(){
-    toggleCtMenu();
-    if(chatFriend) {
-      vcStartCall(chatFriend.id);
-    } else {
-      showToast('请先选择一个好友', 'err');
-    }
-  };
-  vcItem.innerHTML = '<svg viewBox="0 0 24 24" style="stroke:%23666;stroke-width:1.8;fill:none;width:16px;height:16px"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg> 视频通话';
+vcItem.onclick = function(){
+  toggleCtMenu();
+  showToast('暂时无法使用，等诅骨后续优化。', 'info');
+};
+  vcItem.innerHTML = '<svg viewBox="0 0 24 24"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg> 视频通话';
   
   var divider = document.createElement('div');
   divider.className = 'ct-menu-divider';
