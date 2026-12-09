@@ -5349,49 +5349,34 @@ input[type="range"]::-webkit-slider-thumb{
 .scope-pill-title { font-size: 12px; font-weight: 700; }
 .scope-pill-desc { font-size: 9.5px; opacity: 0.65; margin-top: 2px; }
 
-/* ===== 1. 修复语音条在自定义CSS或pre-wrap下变得巨大的问题 ===== */
-.ct-bubble:has(.ct-voice) {
-  white-space: normal !important;
-  padding: 0 !important;
-  height: auto !important;
-  min-height: 0 !important;
+/* ===== 语音条：不受美化CSS影响，大小和普通消息一致 ===== */
+body #chatPage .ct-bubble[data-voice] .ct-voice{
+  padding:8px 12px !important;margin:0 !important;
+  min-height:0 !important;min-width:96px !important;max-width:210px !important;
+  line-height:1.2 !important;white-space:normal !important;box-sizing:border-box !important;
+  background:none !important;border:none !important;box-shadow:none !important;
 }
-.ct-voice {
-  white-space: normal !important;
-  padding: 8px 12px !important;
-  min-height: 0 !important;
-  max-width: 210px !important;
-  line-height: 1.2 !important;
-  box-sizing: border-box !important;
+body #chatPage .ct-bubble[data-voice] .ct-voice-bar{
+  display:flex !important;align-items:center !important;gap:8px !important;
+  height:26px !important;padding:0 !important;margin:0 !important;white-space:nowrap !important;
 }
-.ct-voice-bar {
-  display: flex !important;
-  align-items: center !important;
-  gap: 8px !important;
-  height: 26px !important;
-  white-space: nowrap !important;
+body #chatPage .ct-bubble[data-voice] .ct-voice-play{
+  width:24px !important;height:24px !important;min-width:24px !important;
+  padding:0 !important;margin:0 !important;flex-shrink:0 !important;border-radius:50% !important;
+  display:flex !important;align-items:center !important;justify-content:center !important;
 }
-.ct-voice-play {
-  width: 24px !important;
-  height: 24px !important;
-  flex-shrink: 0 !important;
+body #chatPage .ct-bubble[data-voice] .ct-voice-play svg{width:12px !important;height:12px !important}
+body #chatPage .ct-bubble[data-voice] .ct-voice-waves{
+  flex:1 !important;height:18px !important;display:flex !important;
+  align-items:center !important;gap:2px !important;overflow:hidden !important;
 }
-.ct-voice-waves {
-  height: 18px !important;
-  display: flex !important;
-  align-items: center !important;
-  gap: 2px !important;
+body #chatPage .ct-bubble[data-voice] .ct-voice-waves i{
+  display:block !important;width:2.5px !important;margin:0 !important;padding:0 !important;flex-shrink:0 !important;
 }
-.ct-voice-text {
-  white-space: pre-wrap !important;
-  line-height: 1.55 !important;
-}
-.ct-voice:not(.open) .ct-voice-text {
-  max-height: 0 !important;
-  padding: 0 !important;
-  margin: 0 !important;
-  border: none !important;
-  overflow: hidden !important;
+body #chatPage .ct-bubble[data-voice] .ct-voice-dur{font-size:11px !important;line-height:1 !important;flex-shrink:0 !important}
+body #chatPage .ct-bubble[data-voice] .ct-voice-text{white-space:pre-wrap !important;font-size:13px !important;line-height:1.55 !important}
+body #chatPage .ct-bubble[data-voice] .ct-voice:not(.open) .ct-voice-text{
+  max-height:0 !important;padding:0 !important;margin:0 !important;border:none !important;overflow:hidden !important;
 }
 
 /* ===== 2. 02详细人设「全屏沉浸手稿编辑器」 ===== */
@@ -8310,7 +8295,7 @@ input[type="range"]::-webkit-slider-thumb{
     };
   });
 
-    // 5. 防抖 + 空闲执行：连续切换小号也只跑一次
+  // 5. 仅在开机空闲时执行一次自检，不在每次切换账号时重复扫描，保证切号丝滑流畅
   var _healTimer = null;
   window.scheduleAutoHeal = function(showNotice){
     clearTimeout(_healTimer);
@@ -8319,15 +8304,6 @@ input[type="range"]::-webkit-slider-thumb{
       idle(function(){ window.autoHealAllSubAccountChats(showNotice); });
     }, 400);
   };
-  window.addEventListener('load', function(){
-    if(typeof window.switchPersona === 'function'){
-      var _origSwitch = window.switchPersona;
-      window.switchPersona = function(){
-        _origSwitch.apply(this, arguments);
-        window.scheduleAutoHeal(false);
-      };
-    }
-  });
 })();
 
 // 启动时迁移老的图库数据
@@ -10309,7 +10285,7 @@ var extraStyle = isSpecialMsg ? ' style="padding:0;border:none;background:none !
 // 👆 ============ 新增/修改结束 ============
 
 // 判断是否为语音，是语音的话只去掉 padding，保留气泡背景和圆角
-var extraStyle = isSpecialMsg ? ' style="padding:0;border:none;background:none !important"' : (isVoice ? ' style="padding:0"' : '');
+var extraStyle = isSpecialMsg ? ' style="padding:0;border:none;background:none !important"' : (isVoice ? ' data-voice="1" style="padding:0 !important;min-height:0 !important;height:auto !important;width:auto !important;min-width:0 !important;line-height:normal !important;white-space:normal !important;font-size:14px !important"' : '');
 
 if(role === 'assistant') {
   html = theirAvHtml +
@@ -11315,19 +11291,156 @@ function showChatError(msg){
   scrollChatBottom();
 }
 
-// 更新好友列表的最后消息显示
+// ★ 按账号隔离的轻量消息摘要缓存（避免每次渲染列表都全量解析聊天记录造成卡顿）
+var _acctMetaMemCache = null;
+function getAccountMetaMap() {
+  if (_acctMetaMemCache) return _acctMetaMemCache;
+  try { _acctMetaMemCache = JSON.parse(localStorage.getItem('acctChatMetaMap') || '{}'); }
+  catch(e) { _acctMetaMemCache = {}; }
+  return _acctMetaMemCache;
+}
+function saveAccountMetaMap() {
+  if (!_acctMetaMemCache) return;
+  try { localStorage.setItem('acctChatMetaMap', JSON.stringify(_acctMetaMemCache)); } catch(e){}
+}
+
+// 清理某个 scopedKey（如 fr_xxx 或 fr_xxx__acct_p_123）下的全部聊天与分支记录
+function removeScopedChatRecords(sk) {
+  if (!sk) return;
+  localStorage.removeItem('chat_' + sk);
+  localStorage.removeItem('activeBranch_' + sk);
+  var branches = [];
+  try { branches = JSON.parse(localStorage.getItem('branches_' + sk) || '[]'); } catch(e){}
+  branches.forEach(function(b) {
+    if (b && b.id && b.id !== 'main') {
+      localStorage.removeItem('chat_' + sk + '_b_' + b.id);
+    }
+  });
+  localStorage.removeItem('branches_' + sk);
+  var meta = getAccountMetaMap();
+  delete meta[sk];
+  saveAccountMetaMap();
+}
+
+// ★★★ 核心安全删除函数：判断其他账号是否还拥有该好友，避免误删全局角色 ★★★
+function smartDeleteFriendForCurrentAccount(friendId, fromChatPage) {
+  var list = getFriends();
+  var f = list.find(function(item){ return item.id === friendId; });
+  if (!f) return;
+
+  var acctMode = (typeof isPersonaAccountMode === 'function') ? isPersonaAccountMode() : false;
+  var curP = (typeof getCurrentAccountPersona === 'function') ? getCurrentAccountPersona() : null;
+  var personas = (typeof getUserPersonas === 'function') ? getUserPersonas() : [];
+
+  // 检查除了当前账号以外，还有哪些账号拥有这个角色
+  var otherOwners = [];
+  if (acctMode && curP && personas.length > 1) {
+    personas.forEach(function(p) {
+      if (p.id === curP.id) return;
+      var pFriends = getFriendsForPersonaObj(p);
+      if (pFriends.some(function(pf){ return pf.id === friendId; })) {
+        otherOwners.push(p);
+      }
+    });
+  }
+
+  // 情况 A：开启了独立列表，且其他账号（如主号或其他小号）也加了这个人 -> 仅从当前账号移除！
+  if (acctMode && curP && otherOwners.length > 0) {
+    var otherNames = otherOwners.map(function(o){ return o.nickname || o.name; }).join('、');
+    var msg = '确定在当前账号「' + (curP.nickname || curP.name) + '」中删除「' + f.name + '」吗？\n\n' +
+              '（仅清空当前账号与TA的聊天记录，不会影响「' + otherNames + '」中的该角色与记录）';
+    if (!confirm(msg)) return;
+
+    // 1. 删除当前账号下的独立聊天记录与分支，防止 autoHeal 把它自动绑回来
+    var sk = (typeof getAccountScopedFriendKey === 'function') ? getAccountScopedFriendKey(friendId) : friendId;
+    removeScopedChatRecords(sk);
+
+    // 2. 从当前账号的绑定列表中移除
+    var pTarget = personas.find(function(p){ return p.id === curP.id; });
+    if (pTarget) {
+      if (pTarget.lockedFriendIds) {
+        pTarget.lockedFriendIds = pTarget.lockedFriendIds.filter(function(id){ return id !== friendId; });
+      }
+      // 如果当前是主号删除，为了防止主号「未分配角色自动兜底」把它又显示出来，确保它挂在其他拥有者名下
+      if (pTarget.scope === 'default') {
+        var subOwner = otherOwners.find(function(o){ return o.scope !== 'default'; }) || otherOwners[0];
+        if (subOwner) {
+          var realSub = personas.find(function(p){ return p.id === subOwner.id; });
+          if (realSub) {
+            if (!realSub.lockedFriendIds) realSub.lockedFriendIds = [];
+            if (realSub.lockedFriendIds.indexOf(friendId) < 0) realSub.lockedFriendIds.push(friendId);
+          }
+        }
+      }
+      localStorage.setItem('userPersonas', JSON.stringify(personas));
+    }
+
+    // 3. 如果删除的是主号记录，清空主号摘要
+    if (!curP || curP.scope === 'default' || curP.id === 'p_default') {
+      f.lastMsg = ''; f.lastTime = ''; f.lastTs = 0; f.msgCount = 0;
+      setFriends(list);
+    }
+
+    if (fromChatPage) closeChatPage();
+    else renderFriendList();
+    showToast('已从「' + (curP.nickname || curP.name) + '」移除（其他账号不受影响）', 'ok');
+    return;
+  }
+
+  // 情况 B：没有任何其他账号拥有该角色（或处于列表互通模式） -> 彻底删除该角色
+  if (!confirm('确认彻底删除好友「' + f.name + '」及所有聊天记录吗？')) return;
+
+  if (f.avatarKey) dbDel(f.avatarKey).catch(function(){});
+  removeScopedChatRecords(friendId);
+  personas.forEach(function(p) {
+    removeScopedChatRecords(friendId + '__acct_' + p.id);
+    if (p.lockedFriendIds) {
+      p.lockedFriendIds = p.lockedFriendIds.filter(function(id){ return id !== friendId; });
+    }
+  });
+  localStorage.setItem('userPersonas', JSON.stringify(personas));
+
+  var newList = list.filter(function(item){ return item.id !== friendId; });
+  setFriends(newList);
+
+  if (fromChatPage) closeChatPage();
+  else renderFriendList();
+  showToast('已彻底删除', 'ok');
+}
+
+// 更新好友列表的最后消息显示（按当前账号隔离存储摘要，互不干扰）
 function updateFriendLastMsg(msg, time, friendId) {
   var fid = friendId || (chatFriend ? chatFriend.id : null);
   if(!fid) return;
-  var list = getFriends();
-  var f = list.find(function(item){ return item.id === fid; });
-  if(f){
-    if(msg.indexOf('[收藏卡片:') === 0) msg = '分享了一条收藏';
-    f.lastMsg = msg.length > 30 ? msg.substring(0, 30) + '...' : msg;
-    f.lastTime = time;
-    f.lastTs = Date.now(); // 用于排序的时间戳
-    f.msgCount = (f.msgCount || 0) + 1;
-    setFriends(list);
+  var displayMsg = msg || '';
+  if(displayMsg.indexOf('[收藏卡片:') === 0) displayMsg = '分享了一条收藏';
+  else if(displayMsg.indexOf('[图库图片:') === 0 || displayMsg.indexOf('[实拍图片') === 0 || displayMsg.indexOf('[图片:') === 0) displayMsg = '[图片]';
+  else if(displayMsg.indexOf('[语音:') === 0) displayMsg = '[语音]';
+  if(displayMsg.length > 30) displayMsg = displayMsg.substring(0, 30) + '...';
+
+  var sk = (typeof getAccountScopedFriendKey === 'function') ? getAccountScopedFriendKey(fid) : fid;
+  var metaMap = getAccountMetaMap();
+  var prev = metaMap[sk] || {};
+  metaMap[sk] = {
+    lastMsg: displayMsg,
+    lastTime: time || '',
+    lastTs: displayMsg ? Date.now() : 0,
+    msgCount: displayMsg ? ((prev.msgCount || 0) + 1) : 0
+  };
+  saveAccountMetaMap();
+
+  // 如果是主号，同步写回 friend 对象保持兼容
+  var curP = (typeof getCurrentAccountPersona === 'function') ? getCurrentAccountPersona() : null;
+  if (!curP || curP.scope === 'default' || curP.id === 'p_default' || !isPersonaAccountMode()) {
+    var list = getFriends();
+    var f = list.find(function(item){ return item.id === fid; });
+    if(f){
+      f.lastMsg = displayMsg;
+      f.lastTime = time;
+      f.lastTs = displayMsg ? Date.now() : 0;
+      f.msgCount = displayMsg ? ((f.msgCount || 0) + 1) : 0;
+      setFriends(list);
+    }
   }
 }
 
@@ -11344,20 +11457,22 @@ function editCurrentFriend(){
 function clearChatHistory(){
   toggleCtMenu();
   if(!chatFriend)return;
-  if(!confirm('确认清空与 '+chatFriend.name+' 的全部聊天记录、记忆和总结？'))return;
+  var curP = getCurrentAccountPersona();
+  var acctLabel = (isPersonaAccountMode() && curP) ? ('当前账号「' + (curP.nickname || curP.name) + '」与 ') : '与 ';
+  if(!confirm('确认清空' + acctLabel + chatFriend.name + ' 的聊天记录、记忆和总结？'))return;
   setChatHist(chatFriend.id,[]);
-  // 删除记忆
-  var mems = JSON.parse(localStorage.getItem('aiMemories') || '[]');
-  mems = mems.filter(function(m){ return m.friendId !== chatFriend.id });
-  localStorage.setItem('aiMemories', JSON.stringify(mems));
-  // 删除总结
-  localStorage.removeItem('chatSummaries_' + chatFriend.id);
-  // 清除好友的最后消息
-  var list = getFriends();
-  var f = list.find(function(x){ return x.id === chatFriend.id });
-  if(f){ f.lastMsg=''; f.lastTime=''; f.lastTs=0; f.msgCount=0; setFriends(list); }
+  var sk = getAccountScopedFriendKey(chatFriend.id);
+  var meta = getAccountMetaMap();
+  delete meta[sk];
+  saveAccountMetaMap();
+
+  if (!curP || curP.scope === 'default' || curP.id === 'p_default' || !isPersonaAccountMode()) {
+    var list = getFriends();
+    var f = list.find(function(x){ return x.id === chatFriend.id });
+    if(f){ f.lastMsg=''; f.lastTime=''; f.lastTs=0; f.msgCount=0; setFriends(list); }
+  }
   renderChatHist();
-  showToast('已清空记录、记忆和总结', 'ok');
+  showToast('已清空当前对话记录', 'ok');
 }
 
 function togglePinFromChat(){
@@ -11369,22 +11484,11 @@ function togglePinFromChat(){
   setFriends(list);
 }
 
-// 从聊天页面直接删除好友
+// 从聊天页面删除好友（走智能按账号删除）
 function deleteFriendFromChat(){
   toggleCtMenu();
   if(!chatFriend) return;
-  if(!confirm('确认删除好友「'+chatFriend.name+'」及所有聊天记录？')) return;
-  
-  var list = getFriends();
-  // 过滤掉当前正在聊天的这个人
-  var newList = list.filter(function(item){ return item.id !== chatFriend.id; });
-  
-  // 清理数据库里的头像和聊天记录
-  if(chatFriend.avatarKey) dbDel(chatFriend.avatarKey).catch(function(){});
-  localStorage.removeItem('chat_' + chatFriend.id);
-  
-  setFriends(newList);
-  closeChatPage();
+  smartDeleteFriendForCurrentAccount(chatFriend.id, true);
 }
 
 // ---- +号菜单 ----
@@ -11945,11 +12049,15 @@ function safeOpenChatFromList(friendId, ev) {
   openChatPage(friendId);
 }
 
-// ---- 渲染好友列表（兼容关系标签与各账号独立消息预览） ----
+// ---- 渲染好友列表（极速缓存版：不再每次JSON.parse全量聊天记录，切号秒开） ----
 function renderFriendList(){
   var list = getVisibleFriendsForCurrentAccount();
+  var acctMode = isPersonaAccountMode();
   var curP = getCurrentAccountPersona();
-  var isSubAcct = isPersonaAccountMode() && curP && curP.scope !== 'default' && curP.id !== 'p_default';
+  var isSubAcct = acctMode && curP && curP.scope !== 'default' && curP.id !== 'p_default';
+  var allPersonas = getUserPersonas();
+  var metaMap = getAccountMetaMap();
+  var metaDirty = false;
   var container = document.getElementById('friendList');
 
   var oldBar = document.getElementById('msgAcctMinimalBar');
@@ -11960,28 +12068,49 @@ function renderFriendList(){
     updateMsgPageTitleWithAcct(0);
   }
 
-  // 动态计算当前账号下每位角色的实际消息数与最后一条消息
   var totalMsgSum = 0;
   var displayItems = list.map(function(f) {
-    var h = getChatHist(f.id).filter(function(m){ return !m.rpMode; });
-    var lastItem = h.length > 0 ? h[h.length - 1] : null;
-    var lastText = lastItem ? (lastItem.content || '') : (isSubAcct ? '' : (f.lastMsg || ''));
-    if (lastText.indexOf('[收藏卡片:') === 0) lastText = '分享了一条收藏';
-    else if (lastText.indexOf('[图库图片:') === 0 || lastText.indexOf('[实拍图片') === 0 || lastText.indexOf('[图片:') === 0) lastText = '[图片]';
-    else if (lastText.indexOf('[语音:') === 0) lastText = '[语音]';
-    if (lastText.length > 30) lastText = lastText.substring(0, 30) + '...';
+    var sk = (typeof getAccountScopedFriendKey === 'function') ? getAccountScopedFriendKey(f.id) : f.id;
+    var cached = metaMap[sk];
 
-    var lastTimeStr = lastItem ? (lastItem.time || '刚刚') : (isSubAcct ? '新结识' : (f.lastTime || '刚刚'));
-    var lastTsVal = lastItem ? (lastItem.ts || 0) : (isSubAcct ? 0 : (f.lastTs || 0));
-    totalMsgSum += h.length;
+    // 首次还没有缓存摘要时，才初始化一次并存入轻量缓存
+    if (!cached) {
+      if (!isSubAcct) {
+        cached = {
+          lastMsg: f.lastMsg || '',
+          lastTime: f.lastTime || '刚刚',
+          lastTs: f.lastTs || 0,
+          msgCount: f.msgCount || 0
+        };
+      } else {
+        var h = getChatHist(f.id).filter(function(m){ return !m.rpMode && m.role !== 'system'; });
+        var lastItem = h.length > 0 ? h[h.length - 1] : null;
+        var lText = lastItem ? (lastItem.content || '') : '';
+        if (lText.indexOf('[收藏卡片:') === 0) lText = '分享了一条收藏';
+        else if (lText.indexOf('[图库图片:') === 0 || lText.indexOf('[实拍图片') === 0 || lText.indexOf('[图片:') === 0) lText = '[图片]';
+        else if (lText.indexOf('[语音:') === 0) lText = '[语音]';
+        if (lText.length > 30) lText = lText.substring(0, 30) + '...';
+        cached = {
+          lastMsg: lText,
+          lastTime: lastItem ? (lastItem.time || '刚刚') : '新结识',
+          lastTs: lastItem ? (lastItem.ts || 0) : 0,
+          msgCount: h.length
+        };
+      }
+      metaMap[sk] = cached;
+      metaDirty = true;
+    }
 
+    totalMsgSum += (cached.msgCount || 0);
     return {
       raw: f,
-      lastMsg: lastText,
-      lastTime: lastTimeStr,
-      lastTs: lastTsVal
+      lastMsg: cached.lastMsg || '',
+      lastTime: cached.lastTime || '刚刚',
+      lastTs: cached.lastTs || 0
     };
   });
+
+  if (metaDirty) saveAccountMetaMap();
 
   displayItems.sort(function(a,b){
     if(a.raw.pinned&&!b.raw.pinned)return -1;
@@ -11999,31 +12128,42 @@ function renderFriendList(){
         '<div class="msg-empty-circle">'+
           '<svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>'+
         '</div>'+
-        '<div class="msg-empty-title">' + (isPersonaAccountMode() ? ('「' + escapeHTML(curP.nickname || curP.name) + '」暂未结识角色') : '还没有好友') + '</div>'+
-        '<div class="msg-empty-desc">' + (isPersonaAccountMode() ? '点击右上角 + 可寻人或结识新朋友' : '点击右上角 + 添加第一个好友') + '</div>'+
+        '<div class="msg-empty-title">' + (acctMode ? ('「' + escapeHTML(curP.nickname || curP.name) + '」暂未结识角色') : '还没有好友') + '</div>'+
+        '<div class="msg-empty-desc">' + (acctMode ? '点击右上角 + 可寻人或结识新朋友' : '点击右上角 + 添加第一个好友') + '</div>'+
       '</div>';
     return;
   }
   
+  var avSet = getAvatarSettings();
+  var shapeClass = avSet.shape === 'square' ? ' square' : '';
   var html='';
+
   displayItems.forEach(function(item){
     var f = item.raw;
     var initial=f.name?f.name.charAt(0).toUpperCase():'?';
     var pinnedClass=f.pinned?' pinned':'';
     var dotHtml=f.unread?'<div class="msg-fr-dot"></div>':'';
 
-    // 兼容显示关系标签或小号设定身份标签
+    // 智能徽标：
+    // 1. 独立小号下：显示小号与TA的身份标签
+    // 2. 列表互通(关闭隔离)下：如果该角色绑定了特定人设，直接显示「我: 专属人设名」方便一眼确认！
     var relBadgeHtml = '';
     if (isSubAcct) {
       var bond = typeof getCrossBondConfig === 'function' ? getCrossBondConfig(curP.id, f.id) : null;
       var roleTag = bond ? normalizeRoleLabel(bond.roleType) : (f.relation || '');
       if (roleTag) relBadgeHtml = '<span class="spot-tag-mini">' + escapeHTML(roleTag) + '</span>';
+    } else if (!acctMode) {
+      var boundP = allPersonas.find(function(p){ return p.scope !== 'default' && p.lockedFriendIds && p.lockedFriendIds.indexOf(f.id) >= 0; }) ||
+                   allPersonas.find(function(p){ return p.lockedFriendIds && p.lockedFriendIds.indexOf(f.id) >= 0; });
+      if (boundP) {
+        relBadgeHtml = '<span class="spot-tag-mini">人设: ' + escapeHTML(boundP.nickname || boundP.name) + '</span>';
+      } else if (f.relation) {
+        relBadgeHtml = '<span class="spot-tag-mini">' + escapeHTML(f.relation) + '</span>';
+      }
     } else if (f.relation) {
       relBadgeHtml = '<span class="spot-tag-mini">' + escapeHTML(f.relation) + '</span>';
     }
 
-    var avSet = getAvatarSettings();
-    var shapeClass = avSet.shape === 'square' ? ' square' : '';
     var avInnerHtml = '<span>'+initial+'</span>';
     if(f.avatarKey && avatarCache[f.avatarKey]){
       avInnerHtml = '<img src="'+avatarCache[f.avatarKey]+'">';
@@ -12049,43 +12189,19 @@ function renderFriendList(){
       '</div>';
   });
 
-  var tempDiv = document.createElement('div');
-  tempDiv.innerHTML = html;
-  var imgs = tempDiv.querySelectorAll('img');
-  if(imgs.length > 0) {
-    var decoded = 0;
-    var total = imgs.length;
-    imgs.forEach(function(img) {
-      if(img.decode) {
-        img.decode().then(function(){ decoded++; checkDone(); }).catch(function(){ decoded++; checkDone(); });
-      } else {
-        decoded++; checkDone();
-      }
-    });
-    function checkDone(){
-      if(decoded >= total) doReplace();
+  // 直接同步渲染 DOM，告别 200ms 延迟与卡顿
+  container.innerHTML = html;
+  list.forEach(function(f){
+    if(f.avatarKey && !avatarCache[f.avatarKey]){
+      dbGet(f.avatarKey).then(function(blob){
+        if(blob){
+          avatarCache[f.avatarKey] = URL.createObjectURL(blob);
+          var el=document.getElementById('frAv_'+f.id);
+          if(el) el.innerHTML = '<img src="'+avatarCache[f.avatarKey]+'">';
+        }
+      }).catch(function(){});
     }
-    setTimeout(function(){ doReplace(); }, 200);
-  } else {
-    doReplace();
-  }
-  
-  function doReplace(){
-    if(tempDiv._replaced) return;
-    tempDiv._replaced = true;
-    container.innerHTML = tempDiv.innerHTML;
-    list.forEach(function(f){
-      if(f.avatarKey && !avatarCache[f.avatarKey]){
-        dbGet(f.avatarKey).then(function(blob){
-          if(blob){
-            avatarCache[f.avatarKey] = URL.createObjectURL(blob);
-            var el=document.getElementById('frAv_'+f.id);
-            if(el) el.innerHTML = '<img src="'+avatarCache[f.avatarKey]+'">';
-          }
-        }).catch(function(){});
-      }
-    });
-  }
+  });
 }
 
 /* ===== 联系人长按菜单 ===== */
@@ -12143,15 +12259,11 @@ function showFrContextMenu(friendId, x, y){
       '删除好友' +
     '</div>';
   
-  // 定位菜单
   var menuW = 160, menuH = 200;
   var left = x;
   var top = y;
-  
-  // 防止超出右边
   if(left + menuW > window.innerWidth - 12) left = window.innerWidth - menuW - 12;
   if(left < 12) left = 12;
-  // 防止超出底部
   if(top + menuH > window.innerHeight - 12) top = y - menuH;
   if(top < 12) top = 12;
   
@@ -12199,30 +12311,25 @@ function frCtxClear(friendId){
   var list = getFriends();
   var f = list.find(function(item){ return item.id === friendId; });
   if(!f) return;
-  if(!confirm('确认清空与 ' + f.name + ' 的全部聊天记录、记忆和总结？')) return;
+  var curP = getCurrentAccountPersona();
+  var acctLabel = (isPersonaAccountMode() && curP) ? ('当前账号「' + (curP.nickname || curP.name) + '」与 ') : '与 ';
+  if(!confirm('确认清空' + acctLabel + f.name + ' 的聊天记录、记忆和总结？')) return;
   setChatHist(friendId, []);
-  var mems = JSON.parse(localStorage.getItem('aiMemories') || '[]');
-  mems = mems.filter(function(m){ return m.friendId !== friendId });
-  localStorage.setItem('aiMemories', JSON.stringify(mems));
-  localStorage.removeItem('chatSummaries_' + friendId);
-  f.lastMsg = ''; f.lastTime = ''; f.lastTs = 0; f.msgCount = 0;
-  setFriends(list);
+  var sk = getAccountScopedFriendKey(friendId);
+  var meta = getAccountMetaMap();
+  delete meta[sk];
+  saveAccountMetaMap();
+  if (!curP || curP.scope === 'default' || curP.id === 'p_default' || !isPersonaAccountMode()) {
+    f.lastMsg = ''; f.lastTime = ''; f.lastTs = 0; f.msgCount = 0;
+    setFriends(list);
+  }
   renderFriendList();
   showToast('已清空', 'ok');
 }
 
 function frCtxDelete(friendId){
   closeFrContextMenu();
-  var list = getFriends();
-  var f = list.find(function(item){ return item.id === friendId; });
-  if(!f) return;
-  if(!confirm('确认删除好友「' + f.name + '」及所有聊天记录？')) return;
-  if(f.avatarKey) dbDel(f.avatarKey).catch(function(){});
-  localStorage.removeItem('chat_' + friendId);
-  var newList = list.filter(function(item){ return item.id !== friendId; });
-  setFriends(newList);
-  renderFriendList();
-  showToast('已删除', 'ok');
+  smartDeleteFriendForCurrentAccount(friendId, false);
 }
 
 function escapeAttr(str){
@@ -12707,16 +12814,30 @@ function getActivePersona(friendId) {
   var list = getUserPersonas();
   var curAcct = getCurrentAccountPersona();
 
-  if (friendId) {
-    var curOwned = getFriendsForPersonaObj(curAcct);
-    if (curOwned.some(function(f){ return f.id === friendId; })) {
-      return curAcct;
-    }
-    var locked = list.find(function(p){
+  // 如果没有传特定角色ID，返回当前选中的人设
+  if (!friendId) return curAcct;
+
+  // ★ 模式1：当关闭了「独立列表」（即「列表互通：关」，所有角色显示在同一个列表里）
+  // 此时必须优先查找【专门勾选绑定了该角色的人设】，让不同角色自动套用你为TA绑定的不同人设！
+  if (!isPersonaAccountMode()) {
+    // 1. 优先找专门绑定了该角色的非默认专属人设
+    var subBound = list.find(function(p){
+      return p.scope !== 'default' && p.lockedFriendIds && p.lockedFriendIds.indexOf(friendId) >= 0;
+    });
+    if (subBound) return subBound;
+
+    // 2. 其次找显式勾选了该角色的任意人设
+    var anyBound = list.find(function(p){
       return p.lockedFriendIds && p.lockedFriendIds.indexOf(friendId) >= 0;
     });
-    if (locked) return locked;
+    if (anyBound) return anyBound;
+
+    // 3. 都没单独绑定，则使用当前选中或全局默认人设
+    return curAcct;
   }
+
+  // ★ 模式2：当开启了「独立列表：开」（多账号/大小号切换模式）
+  // 此时你在哪个账号下打开聊天，就用哪个账号的人设与TA对话
   return curAcct;
 }
 
