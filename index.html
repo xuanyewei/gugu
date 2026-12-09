@@ -4744,6 +4744,1131 @@ input[type="range"]::-webkit-slider-thumb{
 .sum-card-text {
   white-space: pre-wrap !important;
 }
+
+/* ===== 我的主页：3D双面通行证 + 顶部下拉卡包 + 长按角色契约弹窗 ===== */
+.prf-top-pill {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 5px 11px 5px 5px; background: #141416; color: #fff;
+  border-radius: 24px; cursor: pointer;
+  transition: transform .2s cubic-bezier(.34,1.56,.64,1);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+.prf-top-pill:active { transform: scale(0.93); }
+.prf-top-pill-av {
+  width: 22px; height: 22px; border-radius: 50%; background: #fff; color: #111;
+  font-size: 11px; font-weight: 800; display: flex; align-items: center; justify-content: center; overflow: hidden;
+}
+.prf-top-pill-av img { width: 100%; height: 100%; object-fit: cover; }
+.prf-top-pill-name { font-size: 11.5px; font-weight: 700; max-width: 86px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.prf-top-pill-arrow { width: 12px; height: 12px; stroke: rgba(255,255,255,0.65); stroke-width: 2.2; fill: none; transition: transform .3s; }
+[data-theme="dark"] .prf-top-pill { background: #e0e0e0; color: #111; }
+[data-theme="dark"] .prf-top-pill-av { background: #111; color: #e0e0e0; }
+[data-theme="dark"] .prf-top-pill-arrow { stroke: rgba(0,0,0,0.6); }
+
+/* 聊天列表简约账号切换条 */
+.msg-acct-minimal {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 24px 0; font-size: 11px; color: var(--c3);
+}
+.msg-acct-minimal-btn {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-weight: 700; color: var(--c1); cursor: pointer;
+  padding: 3px 8px; border-radius: 8px; background: var(--c7); transition: .15s;
+}
+.msg-acct-minimal-btn:active { opacity: 0.6; }
+
+/* 3D 翻转通行证 */
+.pass-scene { perspective: 1200px; margin: 14px 20px 18px; height: 226px; }
+.pass-flipper {
+  width: 100%; height: 100%; position: relative;
+  transform-style: preserve-3d;
+  transition: transform .65s cubic-bezier(.2, .85, .3, 1.05);
+}
+.pass-flipper.flipped { transform: rotateY(180deg); }
+.pass-face {
+  position: absolute; inset: 0;
+  backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  border-radius: 24px; padding: 20px; color: #fff;
+  background: linear-gradient(135deg, #1d1d20 0%, #101012 100%);
+  box-shadow: 0 14px 34px rgba(0,0,0,0.14), inset 0 1px 0 rgba(255,255,255,0.12);
+  display: flex; flex-direction: column; justify-content: space-between; overflow: hidden;
+}
+.pass-face.back {
+  transform: rotateY(180deg);
+  background: linear-gradient(135deg, #141416 0%, #232329 100%);
+}
+.pass-face::before {
+  content: ""; position: absolute; top: -40px; right: -40px;
+  width: 160px; height: 160px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,255,255,0.07) 0%, transparent 70%);
+  pointer-events: none;
+}
+.pass-head { display: flex; justify-content: space-between; align-items: center; }
+.pass-chip-row { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.pass-chip {
+  width: 24px; height: 17px; border-radius: 4px;
+  background: linear-gradient(135deg, #e4e4e7 0%, #71717a 100%); position: relative;
+}
+.pass-serial { font-size: 9px; font-weight: 700; letter-spacing: 2px; color: rgba(255,255,255,0.45); font-family: monospace; }
+.pass-flip-btn {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 10px; font-weight: 700; padding: 4px 10px; border-radius: 14px;
+  background: rgba(255,255,255,0.12); color: #fff; cursor: pointer; transition: .15s;
+}
+.pass-flip-btn:active { transform: scale(0.92); }
+.pass-flip-btn svg { width: 11px; height: 11px; stroke: currentColor; stroke-width: 2.2; fill: none; }
+
+.pass-main { display: flex; align-items: center; gap: 14px; }
+.pass-av {
+  width: 56px; height: 56px; border-radius: 50%; background: #fff; color: #111;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px; font-weight: 300; flex-shrink: 0; overflow: hidden;
+  border: 2px solid rgba(255,255,255,0.2);
+}
+.pass-av img { width: 100%; height: 100%; object-fit: cover; }
+.pass-name { font-size: 18px; font-weight: 800; letter-spacing: -.3px; display: flex; align-items: center; gap: 6px; cursor: pointer; }
+.pass-badge { font-size: 9px; padding: 2px 6px; border-radius: 5px; background: rgba(255,255,255,0.14); font-weight: 600; }
+.pass-bio {
+  font-size: 11.5px; color: rgba(255,255,255,0.68); line-height: 1.5; margin-top: 4px;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.pass-foot {
+  display: flex; align-items: center; justify-content: space-between;
+  padding-top: 11px; border-top: 1px dashed rgba(255,255,255,0.14);
+}
+.pass-stats { display: flex; gap: 16px; }
+.pass-st-num { font-size: 14px; font-weight: 800; color: #fff; }
+.pass-st-lbl { font-size: 8.5px; color: rgba(255,255,255,0.45); text-transform: uppercase; letter-spacing: .5px; }
+.pass-actions { display: flex; gap: 6px; }
+.pass-btn { padding: 5px 11px; border-radius: 8px; font-size: 11px; font-weight: 700; border: none; cursor: pointer; font-family: inherit; transition: .15s; }
+.pass-btn:active { transform: scale(0.94); }
+.pass-btn-ghost { background: rgba(255,255,255,0.12); color: #fff; }
+.pass-btn-solid { background: #fff; color: #111; }
+
+.pass-back-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin: 6px 0; }
+.pass-back-box { background: rgba(255,255,255,0.06); border-radius: 10px; padding: 8px 10px; }
+.pass-back-v { font-size: 14px; font-weight: 800; color: #fff; }
+.pass-back-k { font-size: 8.5px; color: rgba(255,255,255,0.45); margin-top: 2px; }
+.pass-barcode-row { display: flex; align-items: center; justify-content: space-between; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.1); }
+.pass-barcode-lines {
+  height: 18px; flex: 1; margin-right: 12px;
+  background: repeating-linear-gradient(90deg, rgba(255,255,255,0.65) 0px, rgba(255,255,255,0.65) 2px, transparent 2px, transparent 5px, rgba(255,255,255,0.65) 5px, rgba(255,255,255,0.65) 6px, transparent 6px, transparent 9px);
+}
+
+/* 个人空间专属圆环舱与小组件 */
+.prf-sec-block { padding: 4px 0 16px; }
+.prf-sec-head { display: flex; justify-content: space-between; align-items: center; padding: 0 22px 12px; }
+.prf-sec-title2 { font-size: 10px; font-weight: 800; color: var(--c3); letter-spacing: 1.2px; text-transform: uppercase; }
+.prf-sec-sub2 { font-size: 10px; color: var(--c4); font-weight: 500; }
+.prf-ring-scroll { display: flex; gap: 15px; padding: 2px 22px; overflow-x: auto; scrollbar-width: none; }
+.prf-ring-scroll::-webkit-scrollbar { display: none; }
+.prf-ring-item { display: flex; flex-direction: column; align-items: center; gap: 7px; cursor: pointer; flex-shrink: 0; position: relative; }
+.prf-ring-circle {
+  width: 56px; height: 56px; border-radius: 50%;
+  background: var(--card); border: 1.5px solid var(--c6);
+  display: flex; align-items: center; justify-content: center;
+  position: relative; transition: all .2s cubic-bezier(.34,1.56,.64,1);
+  box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+}
+.prf-ring-item:active .prf-ring-circle { transform: scale(0.9); background: var(--accent); border-color: var(--accent); }
+.prf-ring-item:active .prf-ring-circle svg { stroke: #fff; }
+.prf-ring-circle svg { width: 21px; height: 21px; stroke: var(--c1); stroke-width: 1.7; fill: none; transition: .2s; }
+.prf-ring-tag {
+  position: absolute; bottom: -2px; right: -2px;
+  padding: 1px 5px; border-radius: 6px;
+  background: var(--c6); color: var(--c2); font-size: 8px; font-weight: 700;
+  border: 1.5px solid var(--bg);
+}
+.prf-ring-name { font-size: 11px; font-weight: 700; color: var(--c1); }
+
+.prf-widget-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0 20px; }
+.prf-w-card {
+  background: var(--card); border: 1px solid var(--c6); border-radius: 18px;
+  padding: 14px; cursor: pointer; transition: .15s;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.02);
+  display: flex; flex-direction: column; justify-content: space-between; min-height: 108px;
+}
+.prf-w-card:active { transform: scale(0.97); }
+.prf-w-top { display: flex; justify-content: space-between; align-items: center; }
+.prf-w-tag { font-size: 9px; font-weight: 800; color: var(--c4); letter-spacing: 1px; text-transform: uppercase; }
+.prf-w-icon { width: 26px; height: 26px; border-radius: 8px; background: var(--c7); display: flex; align-items: center; justify-content: center; }
+.prf-w-icon svg { width: 14px; height: 14px; stroke: var(--c1); stroke-width: 2; fill: none; }
+.prf-w-val { font-size: 19px; font-weight: 800; color: var(--c1); margin-top: 8px; letter-spacing: -.5px; }
+.prf-w-desc { font-size: 10.5px; color: var(--c3); margin-top: 2px; }
+.prf-note-bar {
+  margin: 10px 20px 0; background: var(--card); border: 1px solid var(--c6); border-radius: 16px;
+  padding: 13px 16px; display: flex; align-items: center; justify-content: space-between;
+  cursor: pointer; transition: .15s;
+}
+.prf-note-bar:active { transform: scale(0.98); }
+
+/* 顶部下拉卡包抽屉 */
+.prf-td-overlay {
+  position: fixed; inset: 0; max-width: 480px; margin: 0 auto;
+  background: rgba(0,0,0,0.38); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  z-index: 750; opacity: 0; pointer-events: none; transition: opacity .28s ease;
+}
+.prf-td-overlay.show { opacity: 1; pointer-events: auto; }
+.prf-td-sheet {
+  position: absolute; top: 0; left: 0; right: 0;
+  background: var(--card); border-radius: 0 0 28px 28px;
+  padding: 24px 20px 18px; box-shadow: 0 16px 48px rgba(0,0,0,0.18);
+  transform: translateY(-100%); transition: transform .38s cubic-bezier(.16, 1, .3, 1);
+}
+.prf-td-overlay.show .prf-td-sheet { transform: translateY(0); }
+.prf-td-header { display: flex; align-items: center; justify-content: space-between; padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid var(--c6); }
+.prf-td-title { font-size: 10px; font-weight: 800; color: var(--c3); letter-spacing: 1px; text-transform: uppercase; }
+.prf-td-iso {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 10px; border-radius: 20px; font-size: 10.5px; font-weight: 700; cursor: pointer;
+}
+.prf-td-iso.on { background: #141416; color: #fff; }
+.prf-td-iso.off { background: var(--c7); color: var(--c3); }
+.prf-td-iso-dot { width: 6px; height: 6px; border-radius: 50%; background: #4ade80; }
+.prf-td-iso.off .prf-td-iso-dot { background: #aaa; }
+.prf-td-list { display: flex; flex-direction: column; gap: 8px; max-height: 280px; overflow-y: auto; scrollbar-width: none; }
+.prf-td-list::-webkit-scrollbar { display: none; }
+.prf-td-item {
+  display: flex; align-items: center; gap: 12px; padding: 11px 14px; border-radius: 16px;
+  background: var(--c7); cursor: pointer; transition: transform .2s cubic-bezier(.34,1.56,.64,1), background .2s;
+}
+.prf-td-item.pressing { transform: scale(0.94); }
+.prf-td-item.active { background: #141416; color: #fff; box-shadow: 0 6px 18px rgba(20,20,22,0.16); }
+.prf-td-av {
+  width: 38px; height: 38px; border-radius: 50%; background: var(--c6); color: var(--c1);
+  display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 700; flex-shrink: 0; overflow: hidden;
+}
+.prf-td-av img { width: 100%; height: 100%; object-fit: cover; }
+.prf-td-item.active .prf-td-av { background: #fff; color: #111; }
+.prf-td-info { flex: 1; min-width: 0; }
+.prf-td-name { font-size: 13.5px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+.prf-td-tag { font-size: 9px; padding: 1px 6px; border-radius: 5px; background: rgba(0,0,0,0.06); color: var(--c2); font-weight: 600; }
+.prf-td-item.active .prf-td-tag { background: rgba(255,255,255,0.16); color: rgba(255,255,255,0.85); }
+.prf-td-sub { font-size: 10px; color: var(--c3); margin-top: 2px; }
+.prf-td-item.active .prf-td-sub { color: rgba(255,255,255,0.6); }
+.prf-td-bindbtn { padding: 5px 9px; border-radius: 8px; font-size: 10px; font-weight: 700; background: rgba(0,0,0,0.06); color: var(--c2); cursor: pointer; }
+.prf-td-item.active .prf-td-bindbtn { background: rgba(255,255,255,0.15); color: #fff; }
+.prf-td-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--c6); font-size: 10px; color: var(--c3); }
+
+/* 长按弹出的角色契约绑定弹窗 */
+.prf-bm-overlay {
+  position: fixed; inset: 0; max-width: 480px; margin: 0 auto;
+  background: rgba(10,10,12,0.55); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  z-index: 820; display: flex; align-items: center; justify-content: center;
+  padding: 20px; opacity: 0; pointer-events: none; transition: opacity .25s ease;
+}
+.prf-bm-overlay.show { opacity: 1; pointer-events: auto; }
+.prf-bm-card {
+  width: 100%; max-width: 360px; background: var(--card); border-radius: 28px;
+  padding: 22px 20px 20px; box-shadow: 0 24px 60px rgba(0,0,0,0.28);
+  transform: scale(0.82) translateY(24px);
+  transition: transform .38s cubic-bezier(.34, 1.56, .64, 1);
+}
+.prf-bm-overlay.show .prf-bm-card { transform: scale(1) translateY(0); }
+.prf-bm-top { display: flex; align-items: center; gap: 12px; padding-bottom: 14px; border-bottom: 1px solid var(--c6); margin-bottom: 14px; }
+.prf-bm-av { width: 42px; height: 42px; border-radius: 50%; background: #141416; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 700; flex-shrink: 0; overflow: hidden; }
+.prf-bm-av img { width: 100%; height: 100%; object-fit: cover; }
+.prf-bm-title { font-size: 15px; font-weight: 800; color: var(--c1); }
+.prf-bm-sub { font-size: 10.5px; color: var(--c3); margin-top: 2px; line-height: 1.4; }
+.prf-bm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-height: 250px; overflow-y: auto; padding: 2px; margin-bottom: 16px; scrollbar-width: none; }
+.prf-bm-grid::-webkit-scrollbar { display: none; }
+.prf-bm-item {
+  border: 1.5px solid var(--c6); border-radius: 14px; padding: 10px;
+  display: flex; align-items: center; gap: 9px; cursor: pointer; background: var(--c7);
+  transition: all .22s cubic-bezier(.34,1.56,.64,1);
+}
+.prf-bm-item:active { transform: scale(0.93); }
+.prf-bm-item.bound { border-color: #141416; background: #141416; color: #fff; box-shadow: 0 6px 14px rgba(0,0,0,0.12); }
+.prf-bm-item.auto-inherited { border-style: dashed; border-color: var(--c3); }
+.prf-bm-char-av { width: 30px; height: 30px; border-radius: 50%; background: var(--c6); color: var(--c1); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; flex-shrink: 0; overflow: hidden; }
+.prf-bm-char-av img { width: 100%; height: 100%; object-fit: cover; }
+.prf-bm-item.bound .prf-bm-char-av { background: #fff; color: #111; }
+.prf-bm-char-name { font-size: 12.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.prf-bm-char-state { font-size: 9px; color: var(--c3); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.prf-bm-item.bound .prf-bm-char-state { color: rgba(255,255,255,0.7); }
+
+
+
+
+/* ===== 方式B：Messages 标题旁极简斜杠微标 ===== */
+.title-sub-acct {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--c3);
+  letter-spacing: 0;
+  cursor: pointer;
+  padding: 3px 8px;
+  border-radius: 8px;
+  margin-left: 6px;
+  vertical-align: baseline;
+  transition: background .15s, color .15s;
+  display: inline-block;
+}
+.title-sub-acct:active {
+  background: var(--c6);
+  color: var(--c1);
+}
+
+/* ===== 我的页顶栏右侧胶囊 ===== */
+.prf-top-pill {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 5px 11px 5px 5px; background: #141416; color: #fff;
+  border-radius: 24px; cursor: pointer;
+  transition: transform .2s cubic-bezier(.34,1.56,.64,1);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+.prf-top-pill:active { transform: scale(0.93); }
+.prf-top-pill-av {
+  width: 22px; height: 22px; border-radius: 50%; background: #fff; color: #111;
+  font-size: 11px; font-weight: 800; display: flex; align-items: center; justify-content: center; overflow: hidden;
+}
+.prf-top-pill-av img { width: 100%; height: 100%; object-fit: cover; }
+.prf-top-pill-name { font-size: 11.5px; font-weight: 700; max-width: 86px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.prf-top-pill-arrow { width: 12px; height: 12px; stroke: rgba(255,255,255,0.65); stroke-width: 2.2; fill: none; transition: transform .3s; }
+[data-theme="dark"] .prf-top-pill { background: #e0e0e0; color: #111; }
+[data-theme="dark"] .prf-top-pill-av { background: #111; color: #e0e0e0; }
+[data-theme="dark"] .prf-top-pill-arrow { stroke: rgba(0,0,0,0.6); }
+
+/* ===== 3D 翻转双面通行证 (正面仅网名+个签) ===== */
+.pass-scene { perspective: 1200px; margin: 14px 20px 18px; height: 224px; }
+.pass-flipper {
+  width: 100%; height: 100%; position: relative;
+  transform-style: preserve-3d;
+  transition: transform .65s cubic-bezier(.2, .85, .3, 1.05);
+}
+.pass-flipper.flipped { transform: rotateY(180deg); }
+.pass-face {
+  position: absolute; inset: 0;
+  backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  border-radius: 24px; padding: 20px; color: #fff;
+  background: linear-gradient(135deg, #1d1d20 0%, #101012 100%);
+  box-shadow: 0 14px 34px rgba(0,0,0,0.14), inset 0 1px 0 rgba(255,255,255,0.12);
+  display: flex; flex-direction: column; justify-content: space-between; overflow: hidden;
+}
+.pass-face.back {
+  transform: rotateY(180deg);
+  background: linear-gradient(135deg, #141416 0%, #232329 100%);
+}
+.pass-face::before {
+  content: ""; position: absolute; top: -40px; right: -40px;
+  width: 160px; height: 160px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,255,255,0.07) 0%, transparent 70%);
+  pointer-events: none;
+}
+.pass-head { display: flex; justify-content: space-between; align-items: center; }
+.pass-chip-row { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.pass-chip {
+  width: 24px; height: 17px; border-radius: 4px;
+  background: linear-gradient(135deg, #e4e4e7 0%, #71717a 100%); position: relative;
+}
+.pass-serial { font-size: 9px; font-weight: 700; letter-spacing: 2px; color: rgba(255,255,255,0.45); font-family: monospace; }
+.pass-flip-btn {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 10px; font-weight: 700; padding: 4px 10px; border-radius: 14px;
+  background: rgba(255,255,255,0.12); color: #fff; cursor: pointer; transition: .15s;
+}
+.pass-flip-btn:active { transform: scale(0.92); }
+.pass-flip-btn svg { width: 11px; height: 11px; stroke: currentColor; stroke-width: 2.2; fill: none; }
+
+.pass-main { display: flex; align-items: center; gap: 15px; }
+.pass-av {
+  width: 58px; height: 58px; border-radius: 50%; background: #fff; color: #111;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px; font-weight: 300; flex-shrink: 0; overflow: hidden;
+  border: 2px solid rgba(255,255,255,0.2);
+}
+.pass-av img { width: 100%; height: 100%; object-fit: cover; }
+.pass-name-row { display: flex; align-items: baseline; gap: 7px; flex-wrap: wrap; cursor: pointer; }
+.pass-nickname { font-size: 19px; font-weight: 800; letter-spacing: -.3px; color: #fff; }
+.pass-realname { font-size: 10.5px; color: rgba(255,255,255,0.42); font-weight: 600; }
+.pass-badge { font-size: 9px; padding: 2px 6px; border-radius: 5px; background: rgba(255,255,255,0.14); font-weight: 600; color: rgba(255,255,255,0.9); }
+.pass-signature {
+  font-size: 12px; color: rgba(255,255,255,0.75); line-height: 1.5; margin-top: 6px;
+  font-style: italic; letter-spacing: .2px;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.pass-foot {
+  display: flex; align-items: center; justify-content: space-between;
+  padding-top: 11px; border-top: 1px dashed rgba(255,255,255,0.14);
+}
+.pass-stats { display: flex; gap: 16px; }
+.pass-st-num { font-size: 14px; font-weight: 800; color: #fff; }
+.pass-st-lbl { font-size: 8.5px; color: rgba(255,255,255,0.45); text-transform: uppercase; letter-spacing: .5px; }
+.pass-actions { display: flex; gap: 6px; }
+.pass-btn { padding: 6px 12px; border-radius: 9px; font-size: 11px; font-weight: 700; border: none; cursor: pointer; font-family: inherit; transition: .15s; }
+.pass-btn:active { transform: scale(0.94); }
+.pass-btn-ghost { background: rgba(255,255,255,0.12); color: #fff; }
+.pass-btn-solid { background: #fff; color: #111; }
+
+.pass-back-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin: 6px 0; }
+.pass-back-box { background: rgba(255,255,255,0.06); border-radius: 10px; padding: 8px 10px; }
+.pass-back-v { font-size: 14px; font-weight: 800; color: #fff; }
+.pass-back-k { font-size: 8.5px; color: rgba(255,255,255,0.45); margin-top: 2px; }
+.pass-barcode-row { display: flex; align-items: center; justify-content: space-between; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.1); }
+.pass-barcode-lines {
+  height: 18px; flex: 1; margin-right: 12px;
+  background: repeating-linear-gradient(90deg, rgba(255,255,255,0.65) 0px, rgba(255,255,255,0.65) 2px, transparent 2px, transparent 5px, rgba(255,255,255,0.65) 5px, rgba(255,255,255,0.65) 6px, transparent 6px, transparent 9px);
+}
+
+/* ===== 个人空间专属圆环舱与小组件 ===== */
+.prf-sec-block { padding: 4px 0 16px; }
+.prf-sec-head { display: flex; justify-content: space-between; align-items: center; padding: 0 22px 12px; }
+.prf-sec-title2 { font-size: 10px; font-weight: 800; color: var(--c3); letter-spacing: 1.2px; text-transform: uppercase; }
+.prf-sec-sub2 { font-size: 10px; color: var(--c4); font-weight: 500; }
+.prf-ring-scroll { display: flex; gap: 15px; padding: 2px 22px; overflow-x: auto; scrollbar-width: none; }
+.prf-ring-scroll::-webkit-scrollbar { display: none; }
+.prf-ring-item { display: flex; flex-direction: column; align-items: center; gap: 7px; cursor: pointer; flex-shrink: 0; position: relative; }
+.prf-ring-circle {
+  width: 56px; height: 56px; border-radius: 50%;
+  background: var(--card); border: 1.5px solid var(--c6);
+  display: flex; align-items: center; justify-content: center;
+  position: relative; transition: all .2s cubic-bezier(.34,1.56,.64,1);
+  box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+}
+.prf-ring-item:active .prf-ring-circle { transform: scale(0.9); background: var(--accent); border-color: var(--accent); }
+.prf-ring-item:active .prf-ring-circle svg { stroke: #fff; }
+.prf-ring-circle svg { width: 21px; height: 21px; stroke: var(--c1); stroke-width: 1.7; fill: none; transition: .2s; }
+.prf-ring-tag {
+  position: absolute; bottom: -2px; right: -2px;
+  padding: 1px 5px; border-radius: 6px;
+  background: var(--c6); color: var(--c2); font-size: 8px; font-weight: 700;
+  border: 1.5px solid var(--bg);
+}
+.prf-ring-name { font-size: 11px; font-weight: 700; color: var(--c1); }
+
+.prf-widget-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0 20px; }
+.prf-w-card {
+  background: var(--card); border: 1px solid var(--c6); border-radius: 18px;
+  padding: 14px; cursor: pointer; transition: .15s;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.02);
+  display: flex; flex-direction: column; justify-content: space-between; min-height: 106px;
+}
+.prf-w-card:active { transform: scale(0.97); }
+.prf-w-top { display: flex; justify-content: space-between; align-items: center; }
+.prf-w-tag { font-size: 9px; font-weight: 800; color: var(--c4); letter-spacing: 1px; text-transform: uppercase; }
+.prf-w-icon { width: 26px; height: 26px; border-radius: 8px; background: var(--c7); display: flex; align-items: center; justify-content: center; }
+.prf-w-icon svg { width: 14px; height: 14px; stroke: var(--c1); stroke-width: 2; fill: none; }
+.prf-w-val { font-size: 19px; font-weight: 800; color: var(--c1); margin-top: 8px; letter-spacing: -.5px; }
+.prf-w-desc { font-size: 10.5px; color: var(--c3); margin-top: 2px; }
+
+/* ===== 顶部下拉卡包抽屉 ===== */
+.prf-td-overlay {
+  position: fixed; inset: 0; max-width: 480px; margin: 0 auto;
+  background: rgba(0,0,0,0.38); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  z-index: 750; opacity: 0; pointer-events: none; transition: opacity .28s ease;
+}
+.prf-td-overlay.show { opacity: 1; pointer-events: auto; }
+.prf-td-sheet {
+  position: absolute; top: 0; left: 0; right: 0;
+  background: var(--card); border-radius: 0 0 28px 28px;
+  padding: 24px 20px 18px; box-shadow: 0 16px 48px rgba(0,0,0,0.18);
+  transform: translateY(-100%); transition: transform .38s cubic-bezier(.16, 1, .3, 1);
+}
+.prf-td-overlay.show .prf-td-sheet { transform: translateY(0); }
+.prf-td-header { display: flex; align-items: center; justify-content: space-between; padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid var(--c6); }
+.prf-td-title { font-size: 10px; font-weight: 800; color: var(--c3); letter-spacing: 1px; text-transform: uppercase; }
+.prf-td-iso {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 10px; border-radius: 20px; font-size: 10.5px; font-weight: 700; cursor: pointer;
+}
+.prf-td-iso.on { background: #141416; color: #fff; }
+.prf-td-iso.off { background: var(--c7); color: var(--c3); }
+.prf-td-iso-dot { width: 6px; height: 6px; border-radius: 50%; background: #4ade80; }
+.prf-td-iso.off .prf-td-iso-dot { background: #aaa; }
+.prf-td-list { display: flex; flex-direction: column; gap: 8px; max-height: 280px; overflow-y: auto; scrollbar-width: none; }
+.prf-td-list::-webkit-scrollbar { display: none; }
+.prf-td-item {
+  display: flex; align-items: center; gap: 12px; padding: 11px 14px; border-radius: 16px;
+  background: var(--c7); cursor: pointer; transition: transform .2s cubic-bezier(.34,1.56,.64,1), background .2s;
+}
+.prf-td-item.pressing { transform: scale(0.94); }
+.prf-td-item.active { background: #141416; color: #fff; box-shadow: 0 6px 18px rgba(20,20,22,0.16); }
+.prf-td-av {
+  width: 38px; height: 38px; border-radius: 50%; background: var(--c6); color: var(--c1);
+  display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 700; flex-shrink: 0; overflow: hidden;
+}
+.prf-td-av img { width: 100%; height: 100%; object-fit: cover; }
+.prf-td-item.active .prf-td-av { background: #fff; color: #111; }
+.prf-td-info { flex: 1; min-width: 0; }
+.prf-td-name { font-size: 13.5px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+.prf-td-tag { font-size: 9px; padding: 1px 6px; border-radius: 5px; background: rgba(0,0,0,0.06); color: var(--c2); font-weight: 600; }
+.prf-td-item.active .prf-td-tag { background: rgba(255,255,255,0.16); color: rgba(255,255,255,0.85); }
+.prf-td-sub { font-size: 10px; color: var(--c3); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.prf-td-item.active .prf-td-sub { color: rgba(255,255,255,0.6); }
+.prf-td-bindbtn { padding: 5px 9px; border-radius: 8px; font-size: 10px; font-weight: 700; background: rgba(0,0,0,0.06); color: var(--c2); cursor: pointer; flex-shrink: 0; }
+.prf-td-item.active .prf-td-bindbtn { background: rgba(255,255,255,0.15); color: #fff; }
+.prf-td-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--c6); font-size: 10px; color: var(--c3); }
+
+/* ===== 长按弹出的角色契约绑定弹窗 ===== */
+.prf-bm-overlay {
+  position: fixed; inset: 0; max-width: 480px; margin: 0 auto;
+  background: rgba(10,10,12,0.55); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  z-index: 820; display: flex; align-items: center; justify-content: center;
+  padding: 20px; opacity: 0; pointer-events: none; transition: opacity .25s ease;
+}
+.prf-bm-overlay.show { opacity: 1; pointer-events: auto; }
+.prf-bm-card {
+  width: 100%; max-width: 360px; background: var(--card); border-radius: 28px;
+  padding: 22px 20px 20px; box-shadow: 0 24px 60px rgba(0,0,0,0.28);
+  transform: scale(0.82) translateY(24px);
+  transition: transform .38s cubic-bezier(.34, 1.56, .64, 1);
+}
+.prf-bm-overlay.show .prf-bm-card { transform: scale(1) translateY(0); }
+.prf-bm-top { display: flex; align-items: center; gap: 12px; padding-bottom: 14px; border-bottom: 1px solid var(--c6); margin-bottom: 14px; }
+.prf-bm-av { width: 42px; height: 42px; border-radius: 50%; background: #141416; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 700; flex-shrink: 0; overflow: hidden; }
+.prf-bm-av img { width: 100%; height: 100%; object-fit: cover; }
+.prf-bm-title { font-size: 15px; font-weight: 800; color: var(--c1); }
+.prf-bm-sub { font-size: 10.5px; color: var(--c3); margin-top: 2px; line-height: 1.4; }
+.prf-bm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-height: 250px; overflow-y: auto; padding: 2px; margin-bottom: 16px; scrollbar-width: none; }
+.prf-bm-grid::-webkit-scrollbar { display: none; }
+.prf-bm-item {
+  border: 1.5px solid var(--c6); border-radius: 14px; padding: 10px;
+  display: flex; align-items: center; gap: 9px; cursor: pointer; background: var(--c7);
+  transition: all .22s cubic-bezier(.34,1.56,.64,1);
+}
+.prf-bm-item:active { transform: scale(0.93); }
+.prf-bm-item.bound { border-color: #141416; background: #141416; color: #fff; box-shadow: 0 6px 14px rgba(0,0,0,0.12); }
+.prf-bm-item.auto-inherited { border-style: dashed; border-color: var(--c3); }
+.prf-bm-char-av { width: 30px; height: 30px; border-radius: 50%; background: var(--c6); color: var(--c1); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; flex-shrink: 0; overflow: hidden; }
+.prf-bm-char-av img { width: 100%; height: 100%; object-fit: cover; }
+.prf-bm-item.bound .prf-bm-char-av { background: #fff; color: #111; }
+.prf-bm-char-name { font-size: 12.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.prf-bm-char-state { font-size: 9px; color: var(--c3); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.prf-bm-item.bound .prf-bm-char-state { color: rgba(255,255,255,0.7); }
+
+/* ===== Persona Studio · 档案工坊（全新编辑弹窗） ===== */
+.forge-sheet-panel {
+  width: 100%; max-width: 480px; height: 88vh;
+  background: var(--bg); border-radius: 30px 30px 0 0;
+  display: flex; flex-direction: column; overflow: hidden;
+  transform: translateY(100%); transition: transform .42s cubic-bezier(.16, 1, .3, 1);
+  box-shadow: 0 -12px 48px rgba(0,0,0,0.28); padding: 0;
+}
+.modal-overlay.show .forge-sheet-panel { transform: translateY(0); }
+.forge-top {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 16px 22px 12px; background: var(--card); border-bottom: 1px solid var(--c6); flex-shrink: 0;
+}
+.forge-top-btn { font-size: 13px; font-weight: 600; color: var(--c3); cursor: pointer; }
+.forge-top-title { font-size: 12px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; color: var(--c1); }
+.forge-top-save {
+  font-size: 12px; font-weight: 700; color: #fff; background: #141416;
+  padding: 6px 14px; border-radius: 16px; cursor: pointer; transition: .15s;
+}
+.forge-top-save:active { transform: scale(0.94); }
+[data-theme="dark"] .forge-top-save { background: #e0e0e0; color: #111; }
+
+.forge-live-stage {
+  padding: 16px 22px; flex-shrink: 0;
+  background: radial-gradient(circle at 50% 0%, #27272c 0%, #121215 100%);
+}
+.forge-live-label {
+  font-size: 8.5px; font-weight: 800; letter-spacing: 2px; color: rgba(255,255,255,0.4);
+  text-transform: uppercase; margin-bottom: 8px; display: flex; justify-content: space-between;
+}
+.forge-mini-card {
+  background: rgba(255,255,255,0.07); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255,255,255,0.14); border-radius: 18px;
+  padding: 14px 16px; display: flex; align-items: center; gap: 14px; color: #fff;
+}
+.forge-mini-av {
+  width: 50px; height: 50px; border-radius: 50%;
+  background: #fff; color: #111; font-size: 19px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; cursor: pointer; position: relative; overflow: visible;
+}
+.forge-mini-av-inner {
+  width: 100%; height: 100%; border-radius: 50%; overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+}
+.forge-mini-av-inner img { width: 100%; height: 100%; object-fit: cover; }
+.forge-mini-av::after {
+  content: "换"; position: absolute; bottom: -2px; right: -2px;
+  width: 18px; height: 18px; border-radius: 50%; background: #141416; color: #fff;
+  font-size: 9px; display: flex; align-items: center; justify-content: center;
+  border: 1.5px solid #fff; z-index: 2;
+}
+.forge-mini-info { flex: 1; min-width: 0; }
+.forge-mini-nick { font-size: 16px; font-weight: 800; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.forge-mini-real { font-size: 10px; color: rgba(255,255,255,0.45); margin-left: 6px; font-weight: 500; }
+.forge-mini-sig {
+  font-size: 11.5px; color: rgba(255,255,255,0.75); margin-top: 4px; font-style: italic;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+.forge-tabs {
+  display: flex; background: var(--card); padding: 6px 16px; gap: 8px;
+  border-bottom: 1px solid var(--c6); flex-shrink: 0;
+}
+.forge-tab {
+  flex: 1; text-align: center; padding: 8px 0; border-radius: 10px;
+  font-size: 11.5px; font-weight: 700; color: var(--c3); cursor: pointer; transition: .2s;
+}
+.forge-tab.on { background: #141416; color: #fff; }
+[data-theme="dark"] .forge-tab.on { background: #e0e0e0; color: #111; }
+
+.forge-body { flex: 1; overflow-y: auto; padding: 16px 20px calc(28px + var(--safe-b)); scrollbar-width: none; }
+.forge-body::-webkit-scrollbar { display: none; }
+.forge-pane { display: none; animation: forgePaneFade .25s ease; }
+.forge-pane.on { display: block; }
+@keyframes forgePaneFade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+.dossier-box {
+  background: var(--card); border: 1px solid var(--c6); border-radius: 18px;
+  padding: 16px; margin-bottom: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.02);
+}
+.dossier-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.dossier-label { font-size: 10px; font-weight: 800; color: var(--c3); letter-spacing: 1px; text-transform: uppercase; }
+.dossier-badge { font-size: 9px; font-weight: 700; padding: 2px 7px; border-radius: 6px; background: var(--c7); color: var(--c2); }
+.dossier-input {
+  width: 100%; border: none; border-bottom: 1.5px solid var(--c5);
+  padding: 8px 0; font-size: 15px; font-weight: 700; color: var(--c1);
+  outline: none; font-family: inherit; background: transparent; transition: border .2s;
+}
+.dossier-input:focus { border-bottom-color: var(--c1); }
+.dossier-input::placeholder { color: var(--c4); font-weight: 400; }
+.dossier-textarea {
+  width: 100%; min-height: 120px; border: 1.5px solid var(--c6); border-radius: 12px;
+  padding: 12px; font-size: 13px; line-height: 1.65; color: var(--c1); background: var(--c7);
+  outline: none; font-family: inherit; resize: none; transition: border .2s;
+}
+.dossier-textarea:focus { border-color: var(--c1); background: var(--card); }
+.dice-btn {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 10px; font-weight: 700; color: var(--c1); background: var(--c7);
+  padding: 3px 9px; border-radius: 12px; cursor: pointer; transition: .15s;
+}
+.dice-btn:active { transform: scale(0.92); }
+.scope-pill-group { display: flex; gap: 8px; margin-top: 6px; }
+.scope-pill-opt {
+  flex: 1; padding: 10px; border-radius: 12px; border: 1.5px solid var(--c6);
+  text-align: center; cursor: pointer; transition: .2s; background: var(--c7); color: var(--c2);
+}
+.scope-pill-opt.on { border-color: #141416; background: #141416; color: #fff; }
+[data-theme="dark"] .scope-pill-opt.on { border-color: #e0e0e0; background: #e0e0e0; color: #111; }
+.scope-pill-title { font-size: 12px; font-weight: 700; }
+.scope-pill-desc { font-size: 9.5px; opacity: 0.65; margin-top: 2px; }
+
+/* ===== 1. 修复语音条在自定义CSS或pre-wrap下变得巨大的问题 ===== */
+.ct-bubble:has(.ct-voice) {
+  white-space: normal !important;
+  padding: 0 !important;
+  height: auto !important;
+  min-height: 0 !important;
+}
+.ct-voice {
+  white-space: normal !important;
+  padding: 8px 12px !important;
+  min-height: 0 !important;
+  max-width: 210px !important;
+  line-height: 1.2 !important;
+  box-sizing: border-box !important;
+}
+.ct-voice-bar {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  height: 26px !important;
+  white-space: nowrap !important;
+}
+.ct-voice-play {
+  width: 24px !important;
+  height: 24px !important;
+  flex-shrink: 0 !important;
+}
+.ct-voice-waves {
+  height: 18px !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 2px !important;
+}
+.ct-voice-text {
+  white-space: pre-wrap !important;
+  line-height: 1.55 !important;
+}
+.ct-voice:not(.open) .ct-voice-text {
+  max-height: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: none !important;
+  overflow: hidden !important;
+}
+
+/* ===== 2. 02详细人设「全屏沉浸手稿编辑器」 ===== */
+.lore-fs-overlay {
+  position: fixed; inset: 0; max-width: 480px; margin: 0 auto;
+  background: var(--bg); z-index: 1200;
+  display: flex; flex-direction: column;
+  transform: translateY(100%);
+  transition: transform .36s cubic-bezier(.16, 1, .3, 1);
+}
+.lore-fs-overlay.show { transform: translateY(0); }
+.lore-fs-top {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 46px 22px 14px; background: var(--card); border-bottom: 1px solid var(--c6);
+}
+.lore-fs-title { font-size: 13px; font-weight: 800; letter-spacing: 1px; color: var(--c1); }
+.lore-fs-done {
+  padding: 6px 16px; border-radius: 16px; background: #141416; color: #fff;
+  font-size: 12px; font-weight: 700; cursor: pointer;
+}
+[data-theme="dark"] .lore-fs-done { background: #e0e0e0; color: #111; }
+.lore-fs-body {
+  flex: 1; display: flex; flex-direction: column; padding: 18px 22px calc(20px + var(--safe-b));
+}
+.lore-fs-textarea {
+  flex: 1; width: 100%; border: 1.5px solid var(--c6); border-radius: 18px;
+  padding: 18px; font-size: 14.5px; line-height: 1.85; color: var(--c1);
+  background: var(--card); outline: none; font-family: inherit; resize: none;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.03);
+}
+.lore-fs-foot {
+  display: flex; justify-content: space-between; align-items: center;
+  padding-top: 12px; font-size: 11px; color: var(--c3);
+}
+
+/* ===== 3. 03契约角色：3种精致模式切换 (塔罗卡 / 黑胶槽 / 极简名录) ===== */
+.roster-mode-switch {
+  display: flex; gap: 4px; background: var(--c7); padding: 3px; border-radius: 10px;
+}
+.roster-mode-btn {
+  padding: 4px 9px; border-radius: 7px; font-size: 10px; font-weight: 700;
+  color: var(--c3); cursor: pointer; transition: .18s;
+}
+.roster-mode-btn.on { background: var(--card); color: var(--c1); box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+
+/* 模式A：塔罗立绘卡 (Tarot) */
+.roster-tarot-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px;
+  max-height: 310px; overflow-y: auto; padding: 2px; scrollbar-width: none;
+}
+.roster-tarot-grid::-webkit-scrollbar { display: none; }
+.rt-card {
+  border: 1.5px solid var(--c6); border-radius: 16px; padding: 14px 8px 11px;
+  background: var(--c7); display: flex; flex-direction: column; align-items: center;
+  text-align: center; cursor: pointer; position: relative;
+  transition: all .22s cubic-bezier(.34,1.56,.64,1);
+}
+.rt-card:active { transform: scale(0.93); }
+.rt-card.bound {
+  background: #141416; color: #fff; border-color: #141416;
+  box-shadow: 0 8px 18px rgba(0,0,0,0.14);
+}
+[data-theme="dark"] .rt-card.bound { background: #e0e0e0; color: #111; border-color: #e0e0e0; }
+.rt-card.auto-inherited { border-style: dashed; border-color: var(--c3); }
+.rt-roman { font-size: 8px; font-weight: 800; letter-spacing: 1.5px; opacity: 0.45; margin-bottom: 8px; font-family: serif; }
+.rt-av {
+  width: 44px; height: 44px; border-radius: 50%; background: var(--c6); color: var(--c1);
+  display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 700;
+  margin-bottom: 8px; overflow: hidden; border: 2px solid rgba(255,255,255,0.2);
+}
+.rt-av img { width: 100%; height: 100%; object-fit: cover; }
+.rt-card.bound .rt-av { background: #fff; color: #111; }
+.rt-name { font-size: 12px; font-weight: 800; width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rt-status { font-size: 8.5px; opacity: 0.65; margin-top: 3px; width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* 模式B：黑胶唱片槽 (Vinyl) */
+.roster-vinyl-list {
+  display: flex; flex-direction: column; gap: 8px;
+  max-height: 310px; overflow-y: auto; padding: 2px; scrollbar-width: none;
+}
+.roster-vinyl-list::-webkit-scrollbar { display: none; }
+.rv-row {
+  display: flex; align-items: center; border: 1.5px solid var(--c6); border-radius: 14px;
+  background: var(--c7); overflow: hidden; cursor: pointer; transition: .2s;
+}
+.rv-row:active { transform: scale(0.98); }
+.rv-row.bound { border-color: #141416; background: var(--card); }
+[data-theme="dark"] .rv-row.bound { border-color: #e0e0e0; }
+.rv-disc-side {
+  width: 52px; height: 54px; background: var(--c6); display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.rv-row.bound .rv-disc-side { background: #141416; }
+[data-theme="dark"] .rv-row.bound .rv-disc-side { background: #e0e0e0; }
+.rv-disc {
+  width: 34px; height: 34px; border-radius: 50%; background: #222; border: 2px solid #444;
+  display: flex; align-items: center; justify-content: center; overflow: hidden;
+}
+.rv-disc-center { width: 16px; height: 16px; border-radius: 50%; background: #fff; color: #111; font-size: 8px; font-weight: 800; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.rv-disc-center img { width: 100%; height: 100%; object-fit: cover; }
+.rv-info { flex: 1; padding: 0 12px; min-width: 0; }
+.rv-name { font-size: 13px; font-weight: 700; color: var(--c1); }
+.rv-meta { font-size: 10px; color: var(--c3); margin-top: 2px; }
+.rv-badge {
+  margin-right: 12px; padding: 4px 10px; border-radius: 12px; font-size: 10px; font-weight: 700;
+  background: var(--c6); color: var(--c2);
+}
+.rv-row.bound .rv-badge { background: #141416; color: #fff; }
+[data-theme="dark"] .rv-row.bound .rv-badge { background: #e0e0e0; color: #111; }
+
+/* ===== 4. 聊天页右上角 + 号下拉菜单 & 跨账号搜索弹窗 ===== */
+.msg-plus-pop-overlay {
+  position: fixed; inset: 0; z-index: 760; background: transparent;
+  display: none;
+}
+.msg-plus-pop-overlay.show { display: block; }
+.msg-plus-pop-menu {
+  position: absolute; top: 94px; right: 24px;
+  width: 176px; background: var(--card); border: 1px solid var(--c6);
+  border-radius: 18px; padding: 6px;
+  box-shadow: 0 12px 36px rgba(0,0,0,0.14);
+  animation: popScaleIn .2s cubic-bezier(.16,1,.3,1);
+}
+@keyframes popScaleIn { from { opacity: 0; transform: scale(0.88) translateY(-8px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+.msg-plus-pop-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 11px 12px; border-radius: 12px; cursor: pointer;
+  font-size: 13px; font-weight: 600; color: var(--c1); transition: background .15s;
+}
+.msg-plus-pop-item:active { background: var(--c7); }
+.msg-plus-pop-item svg { width: 16px; height: 16px; stroke: var(--c1); stroke-width: 1.8; fill: none; flex-shrink: 0; }
+.msg-plus-pop-div { height: 1px; background: var(--c6); margin: 3px 8px; }
+
+/* ===== 巧思1：命运齿孔票根 (Cinema Stub) ===== */
+.ticket-list {
+  display: flex; flex-direction: column; gap: 10px;
+  max-height: 310px; overflow-y: auto; padding: 2px; scrollbar-width: none;
+}
+.ticket-list::-webkit-scrollbar { display: none; }
+.tk-card {
+  display: flex; align-items: stretch;
+  background: var(--c7); border-radius: 16px;
+  position: relative; cursor: pointer;
+  border: 1.5px solid var(--c6);
+  transition: all .28s cubic-bezier(.34,1.56,.64,1);
+  overflow: hidden; flex-shrink: 0;
+}
+.tk-card:active { transform: scale(0.97); }
+.tk-card.on {
+  background: #141416; color: #fff; border-color: #141416;
+  box-shadow: 0 8px 22px rgba(0,0,0,0.14);
+}
+[data-theme="dark"] .tk-card.on {
+  background: #e0e0e0; color: #111; border-color: #e0e0e0;
+}
+.tk-card.auto-inherited {
+  border-style: dashed; border-color: var(--c4);
+}
+.tk-notch-top, .tk-notch-bot {
+  position: absolute; right: 78px;
+  width: 13px; height: 13px; border-radius: 50%;
+  background: var(--card); border: 1.5px solid var(--c6); z-index: 3;
+}
+.tk-notch-top { top: -8px; }
+.tk-notch-bot { bottom: -8px; }
+.tk-card.on .tk-notch-top, .tk-card.on .tk-notch-bot { border-color: #141416; }
+[data-theme="dark"] .tk-card.on .tk-notch-top, [data-theme="dark"] .tk-card.on .tk-notch-bot { border-color: #e0e0e0; }
+
+.tk-main {
+  flex: 1; padding: 13px 14px;
+  display: flex; align-items: center; gap: 12px; min-width: 0;
+}
+.tk-av {
+  width: 40px; height: 40px; border-radius: 50%;
+  background: var(--c6); color: var(--c1);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 15px; font-weight: 700; flex-shrink: 0; overflow: hidden;
+}
+.tk-av img { width: 100%; height: 100%; object-fit: cover; }
+.tk-card.on .tk-av { background: #fff; color: #111; }
+[data-theme="dark"] .tk-card.on .tk-av { background: #111; color: #fff; }
+.tk-info { flex: 1; min-width: 0; }
+.tk-serial {
+  font-size: 8.5px; font-weight: 700; letter-spacing: 1.5px;
+  color: var(--c3); font-family: monospace;
+}
+.tk-card.on .tk-serial { color: rgba(255,255,255,0.45); }
+[data-theme="dark"] .tk-card.on .tk-serial { color: rgba(0,0,0,0.45); }
+.tk-name {
+  font-size: 14px; font-weight: 800; margin-top: 2px;
+  display: flex; align-items: center; gap: 6px;
+}
+.tk-name span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tk-rel {
+  font-size: 9px; padding: 1px 6px; border-radius: 4px;
+  background: var(--c6); color: var(--c2); font-weight: 600; flex-shrink: 0;
+}
+.tk-card.on .tk-rel { background: rgba(255,255,255,0.15); color: rgba(255,255,255,0.85); }
+[data-theme="dark"] .tk-card.on .tk-rel { background: rgba(0,0,0,0.12); color: rgba(0,0,0,0.8); }
+
+.tk-stub {
+  width: 84px; flex-shrink: 0;
+  border-left: 1.5px dashed var(--c5);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 8px 6px;
+  transition: transform .32s cubic-bezier(.34,1.56,.64,1), background .25s;
+  transform-origin: bottom left;
+}
+.tk-card.on .tk-stub {
+  border-left-color: rgba(255,255,255,0.22);
+  background: rgba(255,255,255,0.04);
+  transform: rotate(2.5deg) translateX(1px);
+}
+[data-theme="dark"] .tk-card.on .tk-stub {
+  border-left-color: rgba(0,0,0,0.2);
+}
+.tk-stub-stamp {
+  font-size: 9.5px; font-weight: 800; letter-spacing: .5px;
+  padding: 3px 8px; border-radius: 6px;
+  border: 1.5px solid var(--c4); color: var(--c3);
+  transition: .25s; white-space: nowrap;
+}
+.tk-card.on .tk-stub-stamp {
+  border-color: currentColor; color: inherit;
+  transform: rotate(-5deg);
+}
+.tk-stub-code {
+  font-size: 7.5px; font-family: monospace; color: var(--c4); margin-top: 4px; letter-spacing: .8px;
+}
+.tk-card.on .tk-stub-code { opacity: 0.6; color: inherit; }
+
+/* ===== 寻人样式C：Spotlight 极简名录 ===== */
+.spot-search-bar {
+  background: var(--c7); border: 1.5px solid var(--c6); border-radius: 14px;
+  height: 42px; padding: 0 14px; display: flex; align-items: center; gap: 10px;
+  margin-bottom: 14px;
+}
+.spot-search-bar svg { width: 15px; height: 15px; stroke: var(--c3); stroke-width: 2; fill: none; flex-shrink: 0; }
+.spot-search-bar input {
+  flex: 1; border: none; outline: none; background: transparent;
+  font-size: 13.5px; color: var(--c1); font-family: inherit;
+}
+.spot-search-bar input::placeholder { color: var(--c4); }
+.spot-box {
+  background: var(--card); border-radius: 18px; border: 1px solid var(--c6);
+  overflow-y: auto; max-height: 340px; scrollbar-width: none;
+}
+.spot-box::-webkit-scrollbar { display: none; }
+.spot-row {
+  display: flex; align-items: center; gap: 12px;
+  padding: 13px 16px; border-bottom: 1px solid var(--c6);
+}
+.spot-row:last-child { border-bottom: none; }
+.spot-av {
+  width: 38px; height: 38px; border-radius: 50%;
+  background: var(--c7); color: var(--c1);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: 700; flex-shrink: 0; overflow: hidden;
+}
+.spot-av img { width: 100%; height: 100%; object-fit: cover; }
+.spot-mid { flex: 1; min-width: 0; }
+.spot-name { font-size: 14px; font-weight: 700; color: var(--c1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.spot-from { font-size: 10px; color: var(--c3); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.spot-act {
+  height: 28px; min-width: 28px; border-radius: 14px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; transition: .15s; font-size: 11px; font-weight: 700; border: none; font-family: inherit;
+}
+.spot-act:active { transform: scale(0.92); }
+.spot-act.add { background: #141416; color: #fff; width: 28px; font-size: 15px; font-weight: 500; }
+[data-theme="dark"] .spot-act.add { background: #e0e0e0; color: #111; }
+.spot-act.added { background: var(--c7); color: var(--c3); padding: 0 11px; }
+
+/* ===== 寻人扩展：结识名片夹 & 双面对照镜 ===== */
+.spot-filter-row {
+  display: flex; gap: 6px; margin-bottom: 14px; overflow-x: auto; scrollbar-width: none;
+}
+.spot-filter-row::-webkit-scrollbar { display: none; }
+.spot-chip {
+  padding: 5px 12px; border-radius: 16px; font-size: 11px; font-weight: 700;
+  background: var(--card); color: var(--c3); border: 1px solid var(--c6);
+  cursor: pointer; white-space: nowrap; transition: .18s;
+}
+.spot-chip.on { background: #141416; color: #fff; border-color: #141416; }
+[data-theme="dark"] .spot-chip.on { background: #e0e0e0; color: #111; border-color: #e0e0e0; }
+
+.spot-tag-mini {
+  display: inline-block; font-size: 9px; font-weight: 700; padding: 1px 6px;
+  border-radius: 5px; background: var(--c7); color: var(--c2); margin-left: 6px; vertical-align: middle;
+}
+
+.enc-card-sheet {
+  width: 100%; max-width: 370px; background: var(--card); border-radius: 28px;
+  padding: 22px 20px 20px; box-shadow: 0 24px 60px rgba(0,0,0,0.3);
+  transform: scale(0.86) translateY(20px);
+  transition: transform .35s cubic-bezier(.34, 1.56, .64, 1);
+}
+.prf-bm-overlay.show .enc-card-sheet { transform: scale(1) translateY(0); }
+
+.enc-pill-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin: 8px 0 14px;
+}
+.enc-pill {
+  padding: 9px 10px; border-radius: 12px; border: 1.5px solid var(--c6);
+  background: var(--c7); cursor: pointer; transition: .18s; text-align: left;
+}
+.enc-pill.on { background: #141416; color: #fff; border-color: #141416; }
+[data-theme="dark"] .enc-pill.on { background: #e0e0e0; color: #111; border-color: #e0e0e0; }
+.enc-pill-t { font-size: 12px; font-weight: 800; }
+.enc-pill-d { font-size: 9px; opacity: 0.65; margin-top: 2px; }
+
+.enc-mask-bar {
+  display: flex; gap: 6px; background: var(--c7); padding: 4px; border-radius: 12px; margin: 6px 0 14px;
+}
+.enc-mask-opt {
+  flex: 1; text-align: center; padding: 7px 2px; border-radius: 9px;
+  font-size: 10.5px; font-weight: 700; color: var(--c3); cursor: pointer; transition: .18s;
+}
+.enc-mask-opt.on { background: var(--card); color: var(--c1); box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
+
+/* 双面对照镜卡片 */
+.dual-mirror-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0 16px;
+}
+.dm-side {
+  background: var(--c7); border: 1px solid var(--c6); border-radius: 16px;
+  padding: 12px; display: flex; flex-direction: column; gap: 6px;
+}
+.dm-side.dark-side {
+  background: #141416; color: #fff; border-color: #141416;
+}
+[data-theme="dark"] .dm-side.dark-side { background: #262629; border-color: #3a3a3f; }
+.dm-acct-tag { font-size: 9px; font-weight: 800; letter-spacing: .8px; opacity: 0.55; text-transform: uppercase; }
+.dm-acct-name { font-size: 13px; font-weight: 800; }
+.dm-bubble-preview {
+  font-size: 11px; line-height: 1.5; padding: 8px 10px; border-radius: 10px;
+  background: var(--card); color: var(--c1); margin-top: 2px; min-height: 46px;
+}
+.dm-side.dark-side .dm-bubble-preview { background: rgba(255,255,255,0.1); color: #fff; }
+.dm-voice-preview { font-size: 10px; opacity: 0.65; font-style: italic; margin-top: 2px; }
+
+/* ===== 微信原生感两步走：个人资料页 -> 申请添加朋友页 ===== */
+.wx-flow-overlay {
+  position: fixed; inset: 0; max-width: 480px; margin: 0 auto;
+  background: #f2f2f6; z-index: 2350;
+  display: flex; flex-direction: column; overflow: hidden;
+  transform: translateX(100%);
+  transition: transform .34s cubic-bezier(.16, 1, .3, 1);
+}
+.wx-flow-overlay.show { transform: translateX(0); }
+[data-theme="dark"] .wx-flow-overlay { background: #111111; }
+
+.wx-subpage {
+  position: absolute; inset: 0;
+  background: #f2f2f6;
+  display: flex; flex-direction: column;
+  transition: transform .34s cubic-bezier(.16, 1, .3, 1);
+}
+[data-theme="dark"] .wx-subpage { background: #111111; }
+.wx-subpage.step2 {
+  z-index: 10;
+  transform: translateX(100%);
+}
+.wx-subpage.step2.show { transform: translateX(0); }
+
+.wx-nav {
+  padding: 46px 18px 12px;
+  background: var(--card);
+  display: flex; align-items: center; justify-content: space-between;
+  flex-shrink: 0;
+}
+.wx-back {
+  display: flex; align-items: center; gap: 4px;
+  font-size: 15px; font-weight: 500; color: var(--c1); cursor: pointer;
+}
+.wx-back svg { width: 20px; height: 20px; stroke: var(--c1); stroke-width: 2; fill: none; }
+
+.wx-profile-head {
+  background: var(--card);
+  padding: 18px 24px 26px;
+  display: flex; align-items: flex-start; gap: 18px;
+  border-bottom: 0.5px solid var(--c6);
+}
+.wx-av {
+  width: 66px; height: 66px; border-radius: 12px;
+  background: #141416; color: #fff;
+  font-size: 26px; font-weight: 600;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; overflow: hidden;
+}
+.wx-av img { width: 100%; height: 100%; object-fit: cover; }
+.wx-head-info { flex: 1; min-width: 0; padding-top: 2px; }
+.wx-name { font-size: 21px; font-weight: 800; color: var(--c1); display: flex; align-items: center; gap: 8px; }
+.wx-sub { font-size: 12px; color: var(--c3); margin-top: 5px; line-height: 1.45; }
+.wx-tags { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+.wx-tag {
+  font-size: 10px; font-weight: 600; padding: 2px 8px;
+  background: var(--c7); color: var(--c2); border-radius: 4px;
+}
+
+.wx-group {
+  background: var(--card); margin-top: 8px;
+  border-top: 0.5px solid var(--c6); border-bottom: 0.5px solid var(--c6);
+  padding-left: 24px;
+}
+.wx-cell {
+  display: flex; align-items: center; padding: 15px 24px 15px 0;
+  border-bottom: 0.5px solid var(--c6); font-size: 14.5px;
+}
+.wx-cell:last-child { border-bottom: none; }
+.wx-cell-label { width: 82px; color: var(--c1); font-weight: 500; flex-shrink: 0; }
+.wx-cell-val { flex: 1; color: var(--c3); font-size: 13.5px; line-height: 1.5; word-break: break-all; }
+
+.wx-action-group {
+  background: var(--card); margin-top: 8px;
+  border-top: 0.5px solid var(--c6); border-bottom: 0.5px solid var(--c6);
+}
+.wx-main-btn {
+  padding: 16px; text-align: center;
+  font-size: 16px; font-weight: 700; color: #2b4c7e;
+  cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
+  transition: background .15s;
+}
+[data-theme="dark"] .wx-main-btn { color: #7da5e0; }
+.wx-main-btn:active { background: var(--c7); }
+
+/* 第二步：申请添加朋友表单页 */
+.wx-form-nav {
+  padding: 46px 18px 12px; background: #f2f2f6;
+  display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;
+}
+[data-theme="dark"] .wx-form-nav { background: #111111; }
+.wx-form-title { font-size: 16px; font-weight: 700; color: var(--c1); }
+.wx-send-btn {
+  background: #141416; color: #fff; border: none;
+  padding: 6px 14px; border-radius: 6px; font-size: 13.5px; font-weight: 700; cursor: pointer; font-family: inherit;
+}
+[data-theme="dark"] .wx-send-btn { background: #e0e0e0; color: #111; }
+.wx-form-body { flex: 1; overflow-y: auto; padding: 10px 20px calc(36px + var(--safe-b)); scrollbar-width: none; }
+.wx-form-body::-webkit-scrollbar { display: none; }
+.wx-sec-label { font-size: 12px; color: var(--c3); margin: 14px 0 6px 4px; display: flex; justify-content: space-between; }
+.wx-input-card {
+  background: var(--card); border-radius: 10px; padding: 12px 14px;
+}
+.wx-textarea {
+  width: 100%; height: 64px; border: none; outline: none; resize: none;
+  font-size: 14.5px; color: var(--c1); font-family: inherit; line-height: 1.5; background: transparent;
+}
+.wx-clean-input {
+  width: 100%; border: none; outline: none; font-size: 14.5px; color: var(--c1);
+  font-family: inherit; background: transparent; padding: 2px 0; font-weight: 600;
+}
+.wx-clean-input::placeholder, .wx-textarea::placeholder { color: var(--c4); font-weight: 400; }
+
+.wx-quick-chips {
+  display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 0.5px solid var(--c6);
+}
+.wx-q-chip {
+  padding: 4px 10px; border-radius: 6px; font-size: 11.5px; font-weight: 600;
+  background: var(--c7); color: var(--c2); cursor: pointer; transition: .15s;
+}
+.wx-q-chip.on { background: #141416; color: #fff; }
+[data-theme="dark"] .wx-q-chip.on { background: #e0e0e0; color: #111; }
+
+.wx-radio-card {
+  background: var(--card); border-radius: 10px; overflow: hidden;
+}
+.wx-radio-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 13px 14px; border-bottom: 0.5px solid var(--c6); cursor: pointer;
+}
+.wx-radio-row:last-child { border-bottom: none; }
+.wx-r-title { font-size: 14px; color: var(--c1); font-weight: 500; }
+.wx-r-desc { font-size: 11px; color: var(--c3); margin-top: 2px; }
+.wx-check-mark {
+  width: 18px; height: 18px; stroke: var(--c1); stroke-width: 2.5; fill: none; opacity: 0; flex-shrink: 0;
+}
+.wx-radio-row.on .wx-check-mark { opacity: 1; }
 </style>
 </head>
 <body>
@@ -4982,7 +6107,7 @@ input[type="range"]::-webkit-slider-thumb{
 <div class="msg-page" id="msgPage">
   <div class="msg-top">
     <h1 id="msgPageTitle" onclick="closeMsgPage()" style="cursor:pointer">Messages</h1>
-    <div class="msg-icon-btn" onclick="openAddFriend()">
+    <div class="msg-icon-btn" onclick="toggleMsgPlusMenu(event)">
       <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
     </div>
   </div>
@@ -5615,48 +6740,139 @@ input[type="range"]::-webkit-slider-thumb{
   </div>
 </div>
 
-<!-- ===== 人设编辑模态框 ===== -->
+<!-- ===== 人设档案工坊模态框 (Persona Studio) ===== -->
 <div class="modal-overlay" id="personaModal" onclick="if(event.target===this)closeModal('personaModal')">
-  <div class="modal-panel">
-    <div class="modal-bar"></div>
-    <div class="modal-title"><span id="pmTitle">编辑人设</span> <button class="modal-close" onclick="closeModal('personaModal')">✕</button></div>
+  <div class="forge-sheet-panel" onclick="event.stopPropagation()">
+    <div class="forge-top">
+      <span class="forge-top-btn" onclick="closeModal('personaModal')">取消</span>
+      <span class="forge-top-title" id="pmTitle">Persona Studio · 档案工坊</span>
+      <span class="forge-top-save" onclick="savePersona()">保存归档</span>
+    </div>
 
-    <!-- 头像上传 -->
-    <div style="text-align:center;margin-bottom:18px">
-      <div class="add-f-avatar-upload" style="width:72px;height:72px;margin:0 auto 12px" onclick="document.getElementById('personaAvFile').click()">
-        <svg viewBox="0 0 24 24" style="width:20px;height:20px"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-        <span style="font-size:9px">头像</span>
-        <img id="personaAvPreview" alt="">
+    <!-- 实时全息预览黑卡 -->
+    <div class="forge-live-stage">
+      <div class="forge-live-label">
+        <span>LIVE PASS PREVIEW · 实时名片预览</span>
+        <span id="forgeLiveScopeTag">MASTER PASS</span>
       </div>
-      <input type="file" id="personaAvFile" accept="image/*" style="display:none" onchange="previewPersonaAv(event)">
+      <div class="forge-mini-card">
+        <div class="forge-mini-av" onclick="document.getElementById('personaAvFile').click()" title="点击更换头像">
+          <div class="forge-mini-av-inner">
+            <span id="forgeLiveAvLetter">我</span>
+            <img id="personaAvPreview" style="display:none" alt="">
+          </div>
+        </div>
+        <input type="file" id="personaAvFile" accept="image/*" style="display:none" onchange="previewPersonaAv(event)">
+        <div class="forge-mini-info">
+          <div style="display:flex;align-items:baseline;flex-wrap:wrap">
+            <span class="forge-mini-nick" id="forgeLiveNick">未命名网名</span>
+            <span class="forge-mini-real" id="forgeLiveReal">ID: 我</span>
+          </div>
+          <div class="forge-mini-sig" id="forgeLiveSig">「点击下方输入你的专属个性签名…」</div>
+        </div>
+      </div>
     </div>
 
-    <div class="field">
-      <label>你的称呼</label>
-      <input type="text" id="pmName" placeholder="例如：Aether / 主人 / 探险家">
+    <!-- 三段式档案抽屉页签 -->
+    <div class="forge-tabs">
+      <div class="forge-tab on" onclick="switchForgeTab(0, this)">01 你的名片</div>
+      <div class="forge-tab" onclick="switchForgeTab(1, this)">02 详细设定</div>
+      <div class="forge-tab" onclick="switchForgeTab(2, this)">03 契约角色</div>
     </div>
 
-    <div class="field">
-      <label>人设与背景</label>
-      <textarea id="pmBio" style="width:100%;height:100px;padding:12px;border:1.5px solid var(--c5);border-radius:12px;font-size:14px;background:var(--c7);color:var(--c1);outline:none;font-family:inherit;resize:none;" placeholder="比如：我是一个怕生的魔法师..."></textarea>
+    <div class="forge-body">
+      <!-- 01 外显名片：网名 + 个签 + 通行证类型 -->
+      <div class="forge-pane on" id="forgePane0">
+        <div class="dossier-box">
+          <div class="dossier-head">
+            <span class="dossier-label">Nickname · 社交网名</span>
+            <span class="dossier-badge">留空使用真名</span>
+          </div>
+          <input type="text" class="dossier-input" id="pmNickname" placeholder="例如该用户很帅 / 白水鉴心..." oninput="syncForgeLive()">
+        </div>
+
+        <div class="dossier-box">
+          <div class="dossier-head">
+            <span class="dossier-label">Signature · 个性签名</span>
+            <div class="dice-btn" onclick="rollRandomPersonaSig()">
+              <svg viewBox="0 0 24 24" style="width:11px;height:11px;stroke:currentColor;stroke-width:2;fill:none"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1"/><circle cx="15.5" cy="15.5" r="1"/><circle cx="12" cy="12" r="1"/></svg>
+              <span>随机灵感</span>
+            </div>
+          </div>
+          <input type="text" class="dossier-input" id="pmSignature" placeholder="写一句个签..." oninput="syncForgeLive()">
+          <div style="font-size:10px;color:var(--c4);margin-top:8px">要不要在这里留下什么？</div>
+        </div>
+
+        <div class="dossier-box">
+          <div class="dossier-head">
+            <span class="dossier-label">Pass Type · 账号类型</span>
+          </div>
+          <input type="hidden" id="pmScope" value="default">
+          <div class="scope-pill-group">
+            <div class="scope-pill-opt on" id="fgScopeDefault" onclick="setForgeScope('default')">
+              <div class="scope-pill-title">全局默认主号</div>
+              <div class="scope-pill-desc">默认同行全部角色</div>
+            </div>
+            <div class="scope-pill-opt" id="fgScopeFriend" onclick="setForgeScope('friend')">
+              <div class="scope-pill-title">独立专属小号</div>
+              <div class="scope-pill-desc">独立社交圈与身份</div>
+            </div>
+          </div>
+
+          <div id="fgAcctLinkBox" style="display:none;margin-top:14px;padding-top:12px;border-top:1px dashed var(--c6)">
+            <div class="dossier-head" style="margin-bottom:6px">
+              <span class="dossier-label">Identity Link · 与主号的关系</span>
+              <span class="dossier-badge">可自由输入</span>
+            </div>
+            <input type="text" class="dossier-input" id="pmAcctLink" value="本人小号" placeholder="自定义与主号的关系，如：本人小号 / 闺蜜 / 前任 / 妹妹…" oninput="onForgeAcctLinkInput(this.value)">
+            <div class="wx-quick-chips" id="fgAcctLinkChips" style="border-top:none;padding-top:4px;margin-top:6px">
+              <span class="wx-q-chip on" onclick="setForgeAcctLink('本人小号')">本人小号</span>
+              <span class="wx-q-chip" onclick="setForgeAcctLink('主号的闺蜜')">主号的闺蜜</span>
+              <span class="wx-q-chip" onclick="setForgeAcctLink('前任')">前任</span>
+              <span class="wx-q-chip" onclick="setForgeAcctLink('暗恋者')">暗恋者</span>
+              <span class="wx-q-chip" onclick="setForgeAcctLink('死对头')">死对头</span>
+              <span class="wx-q-chip" onclick="setForgeAcctLink('平行陌路')">平行陌路</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 02 详细设定 -->
+      <div class="forge-pane" id="forgePane1">
+        <div class="dossier-box">
+          <div class="dossier-head">
+            <span class="dossier-label">True Name · 你的名字</span>
+            <span class="dossier-badge">称呼你的名字</span>
+          </div>
+          <input type="text" class="dossier-input" id="pmName" placeholder="例如：我 / 主控 / Aether..." oninput="syncForgeLive()">
+        </div>
+
+        <div class="dossier-box">
+          <div class="dossier-head">
+            <span class="dossier-label">Classified Lore · 详细人设</span>
+            <span class="dossier-badge" style="background:#141416;color:#fff;cursor:pointer" onclick="openFullscreenPersonaBio()">关于你的一切</span>
+          </div>
+          <textarea class="dossier-textarea" id="pmBio" placeholder="书写你的外貌、性格、身世与过往经历…" onclick="openFullscreenPersonaBio()" oninput="syncForgeLive()" readonly></textarea>
+          <div style="display:flex;justify-content:space-between;margin-top:8px;font-size:10px;color:var(--c3)">
+            <span>像玻璃一样纤细，尤其是你的心</span>
+            <span id="fgBioCount">0 字</span>
+          </div>
+        </div>
+
+        <button class="btn btn-secondary" style="color:#e11d48;display:none;margin-top:8px" id="pmDelBtn" onclick="deletePersona()">销毁此档案</button>
+      </div>
+
+      <!-- 03 羁绊契约（命运齿孔票根） -->
+      <div class="forge-pane" id="forgePane2">
+        <div class="dossier-box" id="pmLockField">
+          <div class="dossier-head" style="margin-bottom:12px">
+            <span class="dossier-label">Cinema Stub · 羁绊票根</span>
+            <span class="dossier-badge">点选检票同行</span>
+          </div>
+          <div id="pmLockFriendList"></div>
+        </div>
+      </div>
     </div>
-
-    <div class="field">
-      <label>适用范围</label>
-      <select id="pmScope" onchange="onScopeChange()" style="width:100%;height:clamp(38px,9vw,44px);padding:0 12px;border:1.5px solid var(--c5);border-radius:12px;font-size:14px;background:var(--c7);color:var(--c1);outline:none;font-family:inherit">
-        <option value="default">全局默认（适用于所有好友）</option>
-        <option value="friend">锁定到特定好友</option>
-      </select>
-    </div>
-
-<div class="field" id="pmLockField" style="display:none">
-  <label>锁定到哪些好友</label>
-  <div id="pmLockFriendList" style="display:flex;flex-direction:column;gap:6px;max-height:200px;overflow-y:auto;padding:4px 0"></div>
-  <small>勾选的好友和你聊天时，自动使用这个人设</small>
-</div>
-
-    <button class="btn btn-primary" onclick="savePersona()">保存设定</button>
-    <button class="btn btn-secondary" style="color:#e11d48;display:none" id="pmDelBtn" onclick="deletePersona()">删除此人设</button>
   </div>
 </div>
 <!-- personaModal 结束 -->
@@ -6817,6 +8033,302 @@ input[type="range"]::-webkit-slider-thumb{
   </div>
 </div>
 <script>
+
+/* ★终极全自动版：IndexedDB无限容量 + 开机自动找回小号记录并绑定角色 */
+(function initAutoHealAndEndlessStorage(){
+  var CHAT_DB_NAME = 'GGPhoneChatDB';
+  var CHAT_STORE = 'chat_kv';
+  var _memChatCache = {};
+  var _chatDb = null;
+
+  function openChatIDB(){
+    return new Promise(function(resolve, reject){
+      if(_chatDb) return resolve(_chatDb);
+      var req = indexedDB.open(CHAT_DB_NAME, 1);
+      req.onupgradeneeded = function(e){
+        var db = e.target.result;
+        if(!db.objectStoreNames.contains(CHAT_STORE)){
+          db.createObjectStore(CHAT_STORE);
+        }
+      };
+      req.onsuccess = function(e){ _chatDb = e.target.result; resolve(_chatDb); };
+      req.onerror = function(e){ reject(e.target.error); };
+    });
+  }
+
+  function idbSetChat(key, valStr){
+    openChatIDB().then(function(db){
+      var tx = db.transaction(CHAT_STORE, 'readwrite');
+      tx.objectStore(CHAT_STORE).put(valStr, key);
+    }).catch(function(){});
+  }
+
+  function idbDelChat(key){
+    openChatIDB().then(function(db){
+      var tx = db.transaction(CHAT_STORE, 'readwrite');
+      tx.objectStore(CHAT_STORE).delete(key);
+    }).catch(function(){});
+  }
+
+  function isHeavyChatKey(k){
+    return typeof k === 'string' && (
+      k.indexOf('chat_') === 0 ||
+      k.indexOf('chatSummaries_') === 0 ||
+      k.indexOf('rpSummaries_') === 0
+    );
+  }
+
+  // 1. 先把当前 localStorage 里的聊天数据吸进内存
+  for(var i = 0; i < localStorage.length; i++){
+    var k = localStorage.key(i);
+    if(isHeavyChatKey(k)){
+      _memChatCache[k] = localStorage.getItem(k);
+    }
+  }
+
+  // 2. 无感代理 localStorage 读写到内存 + IndexedDB
+  var _rawGetItem = Storage.prototype.getItem;
+  var _rawSetItem = Storage.prototype.setItem;
+  var _rawRemoveItem = Storage.prototype.removeItem;
+
+  Storage.prototype.getItem = function(k){
+    if(this === localStorage && isHeavyChatKey(k)){
+      if(Object.prototype.hasOwnProperty.call(_memChatCache, k)){
+        return _memChatCache[k];
+      }
+      return _rawGetItem.call(this, k);
+    }
+    return _rawGetItem.call(this, k);
+  };
+
+  Storage.prototype.setItem = function(k, v){
+    var strVal = String(v);
+    if(this === localStorage && isHeavyChatKey(k)){
+      _memChatCache[k] = strVal;
+      idbSetChat(k, strVal);
+      try { _rawRemoveItem.call(this, k); } catch(_){}
+      return;
+    }
+    try {
+      _rawSetItem.call(this, k, strVal);
+        } catch(e){
+      if(e && (e.name === 'QuotaExceededError' || e.name === 'NS_ERROR_DOM_QUOTA_REACHED' || e.code === 22)){
+        try{ cleanOldImageBackups(); _rawSetItem.call(this, k, strVal); return; }catch(_){
+          try{ showToast('存储空间已满，请先导出备份', 'err'); }catch(__){}
+        }
+      }
+      throw e;
+    }
+  };
+
+  Storage.prototype.removeItem = function(k){
+    if(this === localStorage && isHeavyChatKey(k)){
+      delete _memChatCache[k];
+      idbDelChat(k);
+    }
+    _rawRemoveItem.call(this, k);
+  };
+
+  window.getAllChatStoreKeys = function(){
+    var keyMap = {};
+    Object.keys(_memChatCache).forEach(function(k){ keyMap[k] = true; });
+    for(var i = 0; i < localStorage.length; i++){
+      var lk = localStorage.key(i);
+      if(isHeavyChatKey(lk)) keyMap[lk] = true;
+    }
+    return Object.keys(keyMap);
+  };
+
+  // ★ 核心：全自动扫描、自动绑定小号角色、自动切回有内容的分支、自动认领孤儿记录
+  window.autoHealAllSubAccountChats = function(showNotice){
+    try {
+      var allKeys = window.getAllChatStoreKeys();
+      var chatKeys = allKeys.filter(function(k){ return k.indexOf('chat_') === 0 && k.indexOf('_损坏备份') < 0; });
+      var friends = typeof getFriends === 'function' ? getFriends() : [];
+      var personas = typeof getUserPersonas === 'function' ? getUserPersonas() : [];
+      var subPersonas = personas.filter(function(p){ return p.scope !== 'default' && p.id !== 'p_default'; });
+      var curP = typeof getCurrentAccountPersona === 'function' ? getCurrentAccountPersona() : null;
+
+      var personaChanged = false;
+      var friendsChanged = false;
+      var fixedBindings = 0;
+      var fixedBranches = 0;
+      var rescuedOrphans = 0;
+
+      // 收集每个 (scopedKey) 下有哪些分支有数据
+      var scopedBranchMap = {}; // { sk: { 'main': len, 'br_xxx': len } }
+
+      chatKeys.forEach(function(k){
+        var raw = localStorage.getItem(k);
+        if(!raw || raw === '[]') return;
+        var arr;
+        try { arr = JSON.parse(raw); } catch(e){ return; }
+        if(!Array.isArray(arr) || arr.length === 0) return;
+
+        // 解析 key: chat_<friendId>[__acct_<personaId>][_b_<branchId>]
+        var rest = k.substring(5);
+        var branchId = 'main';
+        if(rest.indexOf('_b_') >= 0){
+          var bp = rest.split('_b_');
+          rest = bp[0];
+          branchId = bp[1];
+        }
+        var sk = rest;
+        var friendId = rest;
+        var acctId = 'p_default';
+        if(rest.indexOf('__acct_') >= 0){
+          var ap = rest.split('__acct_');
+          friendId = ap[0];
+          acctId = ap[1];
+        }
+
+        if(!scopedBranchMap[sk]) scopedBranchMap[sk] = {};
+        scopedBranchMap[sk][branchId] = arr.length;
+
+        // 1. 如果是小号记录，检查对应小号还在不在
+        if(acctId !== 'p_default'){
+          var targetP = personas.find(function(p){ return p.id === acctId; });
+
+          // 如果原小号被删了/ID变了（成了孤儿记录），自动认领到当前小号或唯一小号
+          if(!targetP){
+            var fallbackP = (curP && curP.scope !== 'default' && curP.id !== 'p_default') ? curP : (subPersonas[0] || null);
+            if(fallbackP){
+              var newSk = friendId + '__acct_' + fallbackP.id;
+              var newKey = (branchId === 'main') ? ('chat_' + newSk) : ('chat_' + newSk + '_b_' + branchId);
+              var existArr = [];
+              try { existArr = JSON.parse(localStorage.getItem(newKey) || '[]'); } catch(_){}
+              if(existArr.length === 0){
+                localStorage.setItem(newKey, JSON.stringify(arr));
+                targetP = fallbackP;
+                rescuedOrphans++;
+                if(!scopedBranchMap[newSk]) scopedBranchMap[newSk] = {};
+                scopedBranchMap[newSk][branchId] = arr.length;
+              }
+            }
+          }
+
+          // 自动把该角色绑定到该小号名下（防止因为没勾选而在列表里隐身）
+          if(targetP){
+            if(!targetP.lockedFriendIds) targetP.lockedFriendIds = [];
+            if(targetP.lockedFriendIds.indexOf(friendId) < 0){
+              targetP.lockedFriendIds.push(friendId);
+              personaChanged = true;
+              fixedBindings++;
+            }
+          }
+        }
+
+        // 2. 如果角色在好友列表里，但摘要为空，顺手修复最后一条消息预览
+        var fObj = friends.find(function(f){ return f.id === friendId; });
+        if(fObj && (!fObj.lastMsg || !fObj.msgCount)){
+          var lastItem = arr[arr.length - 1];
+          if(lastItem && lastItem.content){
+            fObj.lastMsg = String(lastItem.content).substring(0, 30);
+            fObj.lastTime = lastItem.time || fObj.lastTime || '';
+            fObj.msgCount = arr.length;
+            friendsChanged = true;
+          }
+        }
+      });
+
+      // 3. 检查每个角色的当前活跃分支：如果停在空分支(0条)，但主线或其他分支有记录，自动切回记录最多的分支！
+      Object.keys(scopedBranchMap).forEach(function(sk){
+        var bMap = scopedBranchMap[sk];
+        var curActive = localStorage.getItem('activeBranch_' + sk) || 'main';
+        var curLen = bMap[curActive] || 0;
+        if(curLen === 0){
+          var bestBranch = null;
+          var maxLen = 0;
+          Object.keys(bMap).forEach(function(bid){
+            if(bMap[bid] > maxLen){
+              maxLen = bMap[bid];
+              bestBranch = bid;
+            }
+          });
+          if(bestBranch && maxLen > 0){
+            localStorage.setItem('activeBranch_' + sk, bestBranch);
+            fixedBranches++;
+          }
+        }
+      });
+
+      if(personaChanged){
+        localStorage.setItem('userPersonas', JSON.stringify(personas));
+      }
+      if(friendsChanged && typeof setFriends === 'function'){
+        setFriends(friends);
+      }
+
+      if(typeof renderFriendList === 'function') renderFriendList();
+      if(window.chatFriend && typeof renderChatHist === 'function') renderChatHist(true);
+
+      var totalFixed = fixedBindings + fixedBranches + rescuedOrphans;
+      if(showNotice || totalFixed > 0){
+        var msg = totalFixed > 0
+          ? ('已自动找回并绑定 ' + totalFixed + ' 处小号/分支记录！')
+          : '全部小号与分支记录已核对完毕，均已正常绑定';
+        if(typeof showToast === 'function') showToast(msg, 'ok');
+      }
+    } catch(err){
+      console.error('[AutoHeal] 自动恢复异常:', err);
+    }
+  };
+
+  // 4. 启动时读取 IndexedDB + 自动迁移 localStorage + 自动执行全量找回绑定
+  openChatIDB().then(function(db){
+    var tx = db.transaction(CHAT_STORE, 'readonly');
+    var store = tx.objectStore(CHAT_STORE);
+    var reqKeys = store.getAllKeys();
+    var reqVals = store.getAll();
+
+    reqKeys.onsuccess = function(){
+      reqVals.onsuccess = function(){
+        var keys = reqKeys.result || [];
+        var vals = reqVals.result || [];
+        for(var j = 0; j < keys.length; j++){
+          var dbKey = keys[j];
+          var dbVal = vals[j];
+          if(!_memChatCache[dbKey] || _memChatCache[dbKey] === '[]'){
+            _memChatCache[dbKey] = dbVal;
+          }
+        }
+        // 只迁移 localStorage 里残留的旧数据；IndexedDB 确认写完后才删旧副本
+        var pending = Object.keys(_memChatCache).filter(function(mk){
+          return _rawGetItem.call(localStorage, mk) !== null;
+        });
+        if(pending.length){
+          var wtx = db.transaction(CHAT_STORE, 'readwrite');
+          var ws = wtx.objectStore(CHAT_STORE);
+          pending.forEach(function(mk){ ws.put(_memChatCache[mk], mk); });
+          wtx.oncomplete = function(){
+            pending.forEach(function(mk){ try{ _rawRemoveItem.call(localStorage, mk); }catch(_){} });
+          };
+        }
+        // 空闲时再自动修复，不占启动时间
+        window.scheduleAutoHeal(false);
+      };
+    };
+  });
+
+    // 5. 防抖 + 空闲执行：连续切换小号也只跑一次
+  var _healTimer = null;
+  window.scheduleAutoHeal = function(showNotice){
+    clearTimeout(_healTimer);
+    _healTimer = setTimeout(function(){
+      var idle = window.requestIdleCallback || function(f){ setTimeout(f, 0); };
+      idle(function(){ window.autoHealAllSubAccountChats(showNotice); });
+    }, 400);
+  };
+  window.addEventListener('load', function(){
+    if(typeof window.switchPersona === 'function'){
+      var _origSwitch = window.switchPersona;
+      window.switchPersona = function(){
+        _origSwitch.apply(this, arguments);
+        window.scheduleAutoHeal(false);
+      };
+    }
+  });
+})();
 
 // 启动时迁移老的图库数据
 (function migrateOldGallery(){
@@ -8377,7 +9889,7 @@ function renderChatHistFrom(fromIdx){
   }
 }
 
-function renderChatHistFrom(fromIdx){
+function renderChatHistFrom_old(fromIdx){
   if(!chatFriend) return;
   _currentRenderFrom = fromIdx;
   var hist = getChatHist(chatFriend.id);
@@ -9649,9 +11161,21 @@ function buildSysPrompt(f){
   
   var p = '';
   
+  // 判断当前小号是否处于「与主号完全无关（纯换人设玩）」模式
+  var curBond = (activeP && activeP.scope !== 'default') ? getCrossBondConfig(activeP.id, f.id) : null;
+  var isUnrelatedMode = (curBond && curBond.linkMode === 'unrelated') || (activeP && activeP.acctLink === '与主号无关');
+  var effectiveRelation = f.relation || '';
+  if (isUnrelatedMode) {
+    // 纯换人设玩时，若设置了新身份且不是"本人小号"，则用新身份作为两人关系
+    var customRel = curBond ? normalizeRoleLabel(curBond.roleType) : '';
+    if (customRel && customRel !== '本人小号' && customRel !== '与主号无关' && customRel !== '平行陌路') {
+      effectiveRelation = customRel;
+    }
+  }
+  
   // === 身份 ===
   p += '你是「' + f.name + '」，和「' + activeP.name + '」手机聊天。\n';
-  if(f.relation) p += '关系：' + f.relation + '。';
+  if(effectiveRelation) p += '关系：' + effectiveRelation + '。';
   if(f.tags && f.tags.length) p += '性格：' + f.tags.join('、') + '。';
   if(f.bio) p += '\n' + f.bio;
   p += '\n\n';
@@ -9660,6 +11184,10 @@ function buildSysPrompt(f){
   p += '对方「' + activeP.name + '」';
   if(activeP.bio) p += '：' + activeP.bio;
   p += '\n心情：' + mood + '/100（' + moodText + '）\n';
+
+  // === 跨账号双面关系与马甲感知 ===
+  var crossCtx = buildCrossAccountPromptContext(f, activeP);
+  if(crossCtx) p += '\n' + crossCtx + '\n';
   
 // === 现实感知 ===
 var sense = getSenseSettings(f.id);
@@ -10330,57 +11858,160 @@ function closeMsgPage(){
 var tabIds=['mtChat','mtDiscover','mtSettings','mtProfile'];
 var tabTitles=['Message','发现','设置','我的'];
 
-function switchMsgTab(idx,el){
-  // 标签高亮
-  document.querySelectorAll('.msg-nav-item').forEach(function(n){n.classList.remove('mn-active')});
-  el.classList.add('mn-active');
-  // 内容切换
-  tabIds.forEach(function(id){document.getElementById(id).classList.remove('mt-active')});
-  document.getElementById(tabIds[idx]).classList.add('mt-active');
-  // 标题切换
-  document.getElementById('msgPageTitle').textContent=tabTitles[idx];
-  // 右上角按钮：只有消息tab显示加号
-  var topRight=document.querySelector('.msg-top .msg-icon-btn:last-child');
-  topRight.style.visibility=idx===0?'visible':'hidden';
-  if (idx === 3) renderProfile();
+// 切换账号时的防点击穿透时间戳
+var _acctSwitchBlockUntil = 0;
+
+function updateMsgPageTitleWithAcct(tabIdx) {
+  var titleEl = document.getElementById('msgPageTitle');
+  if (!titleEl) return;
+  // 移除标题外层原本绑定的 onclick，分别绑定在主文字和微标上，防止串味
+  titleEl.onclick = null;
+  if (tabIdx === 0) {
+    var activeP = getCurrentAccountPersona();
+    var dispNick = activeP ? (activeP.nickname || activeP.name) : '我';
+    titleEl.innerHTML =
+      '<span onclick="closeMsgPage()" style="cursor:pointer">Messages</span>' +
+      '<span class="title-sub-acct" onclick="event.stopPropagation();event.preventDefault();togglePrfTopDropdown()">/ ' + escapeHTML(dispNick) + ' ▾</span>';
+  } else {
+    titleEl.innerHTML = '<span onclick="closeMsgPage()" style="cursor:pointer">' + escapeHTML(tabTitles[tabIdx]) + '</span>';
+  }
 }
 
-// ---- 渲染好友列表（支持左划） ----
+function switchMsgTab(idx,el){
+  document.querySelectorAll('.msg-nav-item').forEach(function(n){n.classList.remove('mn-active')});
+  el.classList.add('mn-active');
+  tabIds.forEach(function(id){document.getElementById(id).classList.remove('mt-active')});
+  document.getElementById(tabIds[idx]).classList.add('mt-active');
+  updateMsgPageTitleWithAcct(idx);
+
+  var addBtn = document.querySelector('.msg-top .msg-icon-btn');
+  var oldPill = document.getElementById('prfTopPassPill');
+  if (idx === 3) {
+    if (addBtn) addBtn.style.display = 'none';
+    renderProfile();
+    updatePrfTopPill();
+  } else {
+    if (oldPill) oldPill.style.display = 'none';
+    if (addBtn) {
+      addBtn.style.display = 'flex';
+      addBtn.style.visibility = idx === 0 ? 'visible' : 'hidden';
+    }
+    if (idx === 0) renderFriendList();
+  }
+}
+
+function updatePrfTopPill(){
+  var msgTop = document.querySelector('#msgPage .msg-top');
+  if (!msgTop) return;
+  var pill = document.getElementById('prfTopPassPill');
+  if (!pill) {
+    pill = document.createElement('div');
+    pill.id = 'prfTopPassPill';
+    pill.className = 'prf-top-pill';
+    pill.onclick = function(e){ if(e) e.stopPropagation(); togglePrfTopDropdown(); };
+    msgTop.appendChild(pill);
+  }
+  var activeTab = document.querySelector('.msg-nav-item.mn-active');
+  var isMeTab = activeTab && activeTab.getAttribute('data-tab') === 'mtProfile';
+  pill.style.display = isMeTab ? 'inline-flex' : 'none';
+
+  var activeP = getCurrentAccountPersona();
+  var dispNick = activeP.nickname || activeP.name || '我';
+  var avHtml = dispNick.charAt(0).toUpperCase();
+  if (activeP.avatarKey && avatarCache[activeP.avatarKey]) {
+    avHtml = '<img src="' + avatarCache[activeP.avatarKey] + '">';
+  }
+  pill.innerHTML =
+    '<div class="prf-top-pill-av" id="prfTopPillAv">' + avHtml + '</div>' +
+    '<span class="prf-top-pill-name">' + escapeHTML(dispNick) + '</span>' +
+    '<svg class="prf-top-pill-arrow" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>';
+}
+
+// 安全打开聊天页（过滤掉切换账号后320ms内的穿透点击）
+function safeOpenChatFromList(friendId, ev) {
+  if (Date.now() < _acctSwitchBlockUntil) {
+    if (ev) { ev.stopPropagation(); ev.preventDefault(); }
+    return;
+  }
+  openChatPage(friendId);
+}
+
+// ---- 渲染好友列表（兼容关系标签与各账号独立消息预览） ----
 function renderFriendList(){
-  var list=getFriends();
-  var container=document.getElementById('friendList');
-  
-  // 排序：置顶在前，然后按最新消息时间倒序
-  list.sort(function(a,b){
-    if(a.pinned&&!b.pinned)return -1;
-    if(!a.pinned&&b.pinned)return 1;
-    // 都置顶或都不置顶：按最后消息时间戳倒序
-    var tsA = a.lastTs || 0;
-    var tsB = b.lastTs || 0;
-    return tsB - tsA;
+  var list = getVisibleFriendsForCurrentAccount();
+  var curP = getCurrentAccountPersona();
+  var isSubAcct = isPersonaAccountMode() && curP && curP.scope !== 'default' && curP.id !== 'p_default';
+  var container = document.getElementById('friendList');
+
+  var oldBar = document.getElementById('msgAcctMinimalBar');
+  if (oldBar) oldBar.remove();
+
+  var activeTab = document.querySelector('.msg-nav-item.mn-active');
+  if (!activeTab || activeTab.getAttribute('data-tab') === 'mtChat') {
+    updateMsgPageTitleWithAcct(0);
+  }
+
+  // 动态计算当前账号下每位角色的实际消息数与最后一条消息
+  var totalMsgSum = 0;
+  var displayItems = list.map(function(f) {
+    var h = getChatHist(f.id).filter(function(m){ return !m.rpMode; });
+    var lastItem = h.length > 0 ? h[h.length - 1] : null;
+    var lastText = lastItem ? (lastItem.content || '') : (isSubAcct ? '' : (f.lastMsg || ''));
+    if (lastText.indexOf('[收藏卡片:') === 0) lastText = '分享了一条收藏';
+    else if (lastText.indexOf('[图库图片:') === 0 || lastText.indexOf('[实拍图片') === 0 || lastText.indexOf('[图片:') === 0) lastText = '[图片]';
+    else if (lastText.indexOf('[语音:') === 0) lastText = '[语音]';
+    if (lastText.length > 30) lastText = lastText.substring(0, 30) + '...';
+
+    var lastTimeStr = lastItem ? (lastItem.time || '刚刚') : (isSubAcct ? '新结识' : (f.lastTime || '刚刚'));
+    var lastTsVal = lastItem ? (lastItem.ts || 0) : (isSubAcct ? 0 : (f.lastTs || 0));
+    totalMsgSum += h.length;
+
+    return {
+      raw: f,
+      lastMsg: lastText,
+      lastTime: lastTimeStr,
+      lastTs: lastTsVal
+    };
+  });
+
+  displayItems.sort(function(a,b){
+    if(a.raw.pinned&&!b.raw.pinned)return -1;
+    if(!a.raw.pinned&&b.raw.pinned)return 1;
+    return (b.lastTs || 0) - (a.lastTs || 0);
   });
   
-  document.getElementById('statFriends').textContent=list.length;
-  document.getElementById('statUnread').textContent=list.reduce(function(s,f){return s+(f.unread||0)},0);
-  document.getElementById('statMsgs').textContent=list.reduce(function(s,f){return s+(f.msgCount||0)},0);
+  document.getElementById('statFriends').textContent = displayItems.length;
+  document.getElementById('statUnread').textContent = list.reduce(function(s,f){return s+(f.unread||0)},0);
+  document.getElementById('statMsgs').textContent = totalMsgSum;
   
-  if(list.length===0){
+  if(displayItems.length===0){
     container.innerHTML=
       '<div class="msg-empty">'+
         '<div class="msg-empty-circle">'+
           '<svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>'+
         '</div>'+
-        '<div class="msg-empty-title">还没有好友</div>'+
-        '<div class="msg-empty-desc">点击右上角 + 添加第一个好友</div>'+
+        '<div class="msg-empty-title">' + (isPersonaAccountMode() ? ('「' + escapeHTML(curP.nickname || curP.name) + '」暂未结识角色') : '还没有好友') + '</div>'+
+        '<div class="msg-empty-desc">' + (isPersonaAccountMode() ? '点击右上角 + 可寻人或结识新朋友' : '点击右上角 + 添加第一个好友') + '</div>'+
       '</div>';
     return;
   }
   
   var html='';
-  list.forEach(function(f){
+  displayItems.forEach(function(item){
+    var f = item.raw;
     var initial=f.name?f.name.charAt(0).toUpperCase():'?';
     var pinnedClass=f.pinned?' pinned':'';
     var dotHtml=f.unread?'<div class="msg-fr-dot"></div>':'';
+
+    // 兼容显示关系标签或小号设定身份标签
+    var relBadgeHtml = '';
+    if (isSubAcct) {
+      var bond = typeof getCrossBondConfig === 'function' ? getCrossBondConfig(curP.id, f.id) : null;
+      var roleTag = bond ? normalizeRoleLabel(bond.roleType) : (f.relation || '');
+      if (roleTag) relBadgeHtml = '<span class="spot-tag-mini">' + escapeHTML(roleTag) + '</span>';
+    } else if (f.relation) {
+      relBadgeHtml = '<span class="spot-tag-mini">' + escapeHTML(f.relation) + '</span>';
+    }
 
     var avSet = getAvatarSettings();
     var shapeClass = avSet.shape === 'square' ? ' square' : '';
@@ -10390,7 +12021,7 @@ function renderFriendList(){
     }
 
     html+= '<div class="msg-friend'+pinnedClass+'" '+
-        'onclick="openChatPage(\'' + f.id + '\')" '+
+        'onclick="safeOpenChatFromList(\'' + f.id + '\', event)" '+
         'ontouchstart="frStartLong(event,\'' + f.id + '\')" '+
         'ontouchend="frCancelLong()" '+
         'ontouchmove="frCancelLong()" '+
@@ -10399,11 +12030,11 @@ function renderFriendList(){
           avInnerHtml+
         '</div>'+
         '<div class="msg-fr-mid">'+
-          '<div class="msg-fr-name">'+escapeHTML(f.remark || f.name)+'</div>'+
-          '<div class="msg-fr-desc">'+(f.lastMsg?escapeHTML(f.lastMsg):'点击开始对话')+'</div>'+
+          '<div class="msg-fr-name">'+escapeHTML(f.remark || f.name)+relBadgeHtml+'</div>'+
+          '<div class="msg-fr-desc">'+(item.lastMsg?escapeHTML(item.lastMsg):'点击开始对话')+'</div>'+
         '</div>'+
         '<div class="msg-fr-right">'+
-          '<div class="msg-fr-date">'+(f.lastTime||'刚刚')+'</div>'+
+          '<div class="msg-fr-date">'+(item.lastTime||'刚刚')+'</div>'+
           dotHtml+
         '</div>'+
       '</div>';
@@ -10835,6 +12466,17 @@ function saveFriend(){
     }
         if(friendAvatarBlob) avatarCache['friendAv_'+id] = URL.createObjectURL(friendAvatarBlob);
     list.unshift(newFriend);
+    // 如果开启了独立账号模式，新建的好友自动绑定到当前登录的账号下
+    if(isPersonaAccountMode()){
+      var pList = getUserPersonas();
+      var curP = getCurrentAccountPersona();
+      var targetP = pList.find(function(x){ return x.id === curP.id; });
+      if(targetP){
+        if(!targetP.lockedFriendIds) targetP.lockedFriendIds = [];
+        if(targetP.lockedFriendIds.indexOf(id) < 0) targetP.lockedFriendIds.push(id);
+        localStorage.setItem('userPersonas', JSON.stringify(pList));
+      }
+    }
   }
   
   setFriends(list);
@@ -10964,47 +12606,118 @@ var editingPersonaId = null;
 var personaAvatarBlob = null;
 
 function getUserPersonas() {
-  var defaultP = [{ id: 'p_default', name: '我', bio: '一个普通的人类。', avatarKey: null, scope: 'default', lockedFriendIds: [] }];
+  var defaultP = [{
+    id: 'p_default',
+    name: '我',
+    nickname: '我',
+    signature: '点击编辑档案，写一句专属个性签名…',
+    bio: '一个普通的人类。',
+    avatarKey: null,
+    scope: 'default',
+    lockedFriendIds: []
+  }];
   var saved = localStorage.getItem('userPersonas');
   if (!saved) return defaultP;
   var list = JSON.parse(saved);
-  list.forEach(function(p) {
-    if (!p.scope) p.scope = 'default';
+  var hasDefault = list.some(function(p){ return p.scope === 'default'; });
+  list.forEach(function(p, idx) {
+    if (!p.scope) p.scope = (idx === 0 && !hasDefault) ? 'default' : 'friend';
     if (!p.avatarKey) p.avatarKey = null;
-    // 兼容旧数据：把单个 lockedFriendId 转成数组
+    if (!p.nickname) p.nickname = p.name || '我';
+    if (p.signature === undefined) p.signature = p.statusNote || '万事胜意，平安喜乐';
     if (p.lockedFriendId && !p.lockedFriendIds) {
       p.lockedFriendIds = [p.lockedFriendId];
     }
     if (!p.lockedFriendIds) p.lockedFriendIds = [];
-    delete p.lockedFriendId; // 清理旧字段
+    delete p.lockedFriendId;
   });
-  return list;
+  if (!list.some(function(p){ return p.scope === 'default'; }) && list.length > 0) {
+    list[0].scope = 'default';
   }
+  return list;
+}
+
+function isPersonaAccountMode() {
+  return localStorage.getItem('personaAccountMode') !== '0';
+}
+
+function togglePersonaAccountMode() {
+  var cur = isPersonaAccountMode();
+  localStorage.setItem('personaAccountMode', cur ? '0' : '1');
+  if (document.getElementById('prfTdOverlay') && document.getElementById('prfTdOverlay').classList.contains('show')) {
+    renderPrfTopDropdown();
+  }
+  renderProfile();
+  renderFriendList();
+  showToast(cur ? '已切换为：全列表互通（显示所有角色）' : '已切换为：账号列表隔离（主号自动承接未分配角色）', 'ok');
+}
+
+function getCurrentAccountPersona() {
+  var list = getUserPersonas();
+  var aId = localStorage.getItem('activePersonaId');
+  var found = list.find(function(p){ return p.id === aId; });
+  return found || list.find(function(p){ return p.scope === 'default'; }) || list[0];
+}
+
+function getClaimedBySubPersonasMap(excludePersonaId) {
+  var map = {};
+  var list = getUserPersonas();
+  list.forEach(function(p) {
+    if (p.scope !== 'default' && p.id !== excludePersonaId && p.lockedFriendIds) {
+      p.lockedFriendIds.forEach(function(fid) {
+        map[fid] = p.nickname || p.name;
+      });
+    }
+  });
+  return map;
+}
+
+function getFriendsForPersonaObj(persona) {
+  var allFriends = getFriends();
+  if (!persona || !isPersonaAccountMode()) return allFriends;
+
+  if (persona.scope === 'default') {
+    var claimedMap = getClaimedBySubPersonasMap(persona.id);
+    var manual = persona.lockedFriendIds || [];
+    return allFriends.filter(function(f) {
+      return manual.indexOf(f.id) >= 0 || !claimedMap[f.id];
+    });
+  } else {
+    var bound = persona.lockedFriendIds || [];
+    return allFriends.filter(function(f) {
+      return bound.indexOf(f.id) >= 0;
+    });
+  }
+}
+
+function getVisibleFriendsForCurrentAccount() {
+  return getFriendsForPersonaObj(getCurrentAccountPersona());
+}
 
 function getActivePersona(friendId) {
   var list = getUserPersonas();
+  var curAcct = getCurrentAccountPersona();
+
   if (friendId) {
+    var curOwned = getFriendsForPersonaObj(curAcct);
+    if (curOwned.some(function(f){ return f.id === friendId; })) {
+      return curAcct;
+    }
     var locked = list.find(function(p){
-      return p.scope === 'friend' && p.lockedFriendIds && p.lockedFriendIds.indexOf(friendId) >= 0;
+      return p.lockedFriendIds && p.lockedFriendIds.indexOf(friendId) >= 0;
     });
     if (locked) return locked;
   }
-  var aId = localStorage.getItem('activePersonaId');
-  var found = list.find(function(p){ return p.id === aId });
-  if (found && found.scope === 'default') return found;
-  var def = list.find(function(p){ return p.scope === 'default' });
-  return def || list[0];
+  return curAcct;
 }
 
-// 我方头像开关
 function showMyAvatar() {
-  return localStorage.getItem('showMyAvatar') !== 'false'; // 默认开启
+  return localStorage.getItem('showMyAvatar') !== 'false';
 }
 function toggleMyAvatar() {
   var on = showMyAvatar();
   localStorage.setItem('showMyAvatar', on ? 'false' : 'true');
   updateAvatarToggleUI();
-  // 重新渲染聊天记录
   if (chatFriend) renderChatHist();
 }
 function updateAvatarToggleUI() {
@@ -11012,197 +12725,685 @@ function updateAvatarToggleUI() {
   if (el) el.classList.toggle('on', showMyAvatar());
 }
 
-// 渲染「我的」页面
+/* ===== 个人空间专属圆环（贴合「我的」页面的新功能占位） ===== */
+var _prfSpaceModules = [
+  { key: 'wardrobe', name: '随身衣橱', tag: '穿搭', desc: '在这里设定你的今日穿搭与外貌细节，聊天与线下模式中 AI 可感知你的着装风格。', icon: '<path d="M20.38 3.46L16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/>' },
+  { key: 'diary', name: '私密手账', tag: '手记', desc: '属于当前账号的私人日记本与随笔碎片，记录只属于这个身份的故事线。', icon: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><line x1="9" y1="7" x2="15" y2="7"/><line x1="9" y1="11" x2="15" y2="11"/>' },
+  { key: 'anniversary', name: '纪念日历', tag: '羁绊', desc: '记录与各个角色的相识纪念日、生日倒数与特殊约定。', icon: '<rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>' },
+  { key: 'inventory', name: '背包信物', tag: '礼物', desc: '存放角色送给你的礼物、特殊道具与剧情关键信物。', icon: '<path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/>' },
+  { key: 'playlist', name: '专属电台', tag: 'BGM', desc: '为当前人设配置专属印象曲与聊天背景音乐。', icon: '<circle cx="5.5" cy="17.5" r="2.5"/><circle cx="17.5" cy="15.5" r="2.5"/><path d="M8 17V5l12-2v12"/>' },
+  { key: 'polaroid', name: '拍立得墙', tag: '留影', desc: '展示与当前账号下角色的拍立得合照与高光回忆卡片。', icon: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/>' }
+];
+
+var _isPassFlipped = false;
+
+function flipPrfPassCard() {
+  _isPassFlipped = !_isPassFlipped;
+  var el = document.getElementById('prfPassFlipper');
+  if (el) el.classList.toggle('flipped', _isPassFlipped);
+}
+
+function openPrfSpacePlaceholder(key) {
+  var mod = _prfSpaceModules.find(function(m){ return m.key === key; });
+  if (!mod) return;
+  var old = document.getElementById('prfModPlaceholderModal');
+  if (old) old.remove();
+
+  var activeP = getCurrentAccountPersona();
+  var dispNick = activeP.nickname || activeP.name;
+  var ov = document.createElement('div');
+  ov.id = 'prfModPlaceholderModal';
+  ov.className = 'prf-bm-overlay show';
+  ov.onclick = function(e){ if(e.target === ov) ov.remove(); };
+  ov.innerHTML =
+    '<div class="prf-bm-card" onclick="event.stopPropagation()" style="text-align:center;padding:28px 22px 22px">' +
+      '<div style="width:56px;height:56px;border-radius:50%;background:var(--c7);border:1.5px solid var(--c6);margin:0 auto 14px;display:flex;align-items:center;justify-content:center">' +
+        '<svg viewBox="0 0 24 24" style="width:24px;height:24px;stroke:var(--c1);stroke-width:1.8;fill:none">' + mod.icon + '</svg>' +
+      '</div>' +
+      '<div style="font-size:9px;font-weight:800;letter-spacing:2px;color:var(--c4);text-transform:uppercase;margin-bottom:4px">' + escapeHTML(dispNick) + ' · PERSONAL SPACE</div>' +
+      '<div style="font-size:17px;font-weight:800;color:var(--c1);margin-bottom:8px">' + escapeHTML(mod.name) + '</div>' +
+      '<div style="font-size:12px;color:var(--c3);line-height:1.65;margin-bottom:20px;padding:0 8px">' + escapeHTML(mod.desc) + '<br><span style="font-size:10.5px;color:var(--c4);display:inline-block;margin-top:6px">（新模块舱位已预留，后续可随时扩展具体玩法）</span></div>' +
+      '<button class="btn btn-primary" style="margin:0;height:40px;font-size:13px" onclick="document.getElementById(\'prfModPlaceholderModal\').remove()">知道了</button>' +
+    '</div>';
+  document.body.appendChild(ov);
+}
+
+// 渲染「我的」页面：黑卡正面展示网名+个签，彻底隐藏长篇人设
 function renderProfile() {
   var container = document.getElementById('mtProfile');
+  if (!container) return;
   var list = getUserPersonas();
-  var activeP = getActivePersona(); // 全局默认
-  var chatCount = getFriends().length;
+  var activeP = getCurrentAccountPersona();
+  var visibleFriends = getFriendsForPersonaObj(activeP);
+  var acctMode = isPersonaAccountMode();
+  var moodVal = localStorage.getItem('moodVal') || '77';
+  var moodDesc = getMoodDesc(+moodVal);
 
-  var avatarInitial = activeP.name ? activeP.name.charAt(0).toUpperCase() : '?';
-  var avatarHtml = '<div class="prf-avatar">' + avatarInitial + '</div>';
+  var dispNick = activeP.nickname || activeP.name || '我';
+  var sigText = activeP.signature || '点击编辑档案，写一句专属个性签名…';
+  var bioLen = (activeP.bio || '').length;
 
-  // 加载头像
-  if (activeP.avatarKey) {
-    avatarHtml = '<div class="prf-avatar" id="prfMainAv" style="overflow:hidden;background:#eee"></div>';
+  var totalMsgs = visibleFriends.reduce(function(sum, f){ return sum + (f.msgCount || 0); }, 0);
+  var serialNum = 'NO. ' + String(list.indexOf(activeP) + 1).padStart(3, '0') + (activeP.scope === 'default' ? ' · MASTER' : ' · SUB');
+
+  var avInner = dispNick.charAt(0).toUpperCase();
+  if (activeP.avatarKey && avatarCache[activeP.avatarKey]) {
+    avInner = '<img src="' + avatarCache[activeP.avatarKey] + '">';
   }
 
-  // bio折叠逻辑
-  var bioText = activeP.bio || '这个人很神秘，还没写设定。';
-  var needCollapse = bioText.length > 60;
-  var bioClass = needCollapse ? 'prf-bio collapsed' : 'prf-bio expanded';
-  var expandBtn = needCollapse ? '<span class="prf-expand-btn" onclick="this.previousElementSibling.classList.toggle(\'collapsed\');this.previousElementSibling.classList.toggle(\'expanded\');this.textContent=this.previousElementSibling.classList.contains(\'collapsed\')?\'展开\':\'收起\'">展开</span>' : '';
+  var html = '';
 
-  var html =
-    '<div class="prf-header">' +
-      avatarHtml +
-      '<div class="prf-stats">' +
-        '<div><div class="prf-stat-num">' + chatCount + '</div><div class="prf-stat-label">对话</div></div>' +
-        '<div><div class="prf-stat-num">' + list.length + '</div><div class="prf-stat-label">人设</div></div>' +
-        '<div onclick="openFavPage()" style="cursor:pointer"><div class="prf-stat-num">' + getFavorites().length + '</div><div class="prf-stat-label">收藏</div></div>' +
+  // 1. 3D 翻转双面通行证（正面只显示网名 + 个签，不外露设定）
+  html += '<div class="pass-scene">' +
+    '<div class="pass-flipper' + (_isPassFlipped ? ' flipped' : '') + '" id="prfPassFlipper">' +
+      // 正面
+      '<div class="pass-face front">' +
+        '<div class="pass-head">' +
+          '<div class="pass-chip-row" onclick="togglePrfTopDropdown(true)">' +
+            '<div class="pass-chip"></div>' +
+            '<span class="pass-serial">' + serialNum + ' ▾</span>' +
+          '</div>' +
+          '<div class="pass-flip-btn" onclick="flipPrfPassCard()">' +
+            '<svg viewBox="0 0 24 24"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>' +
+            '<span>翻面</span>' +
+          '</div>' +
+        '</div>' +
+        '<div class="pass-main">' +
+          '<div class="pass-av" id="prfMainAv">' + avInner + '</div>' +
+          '<div style="flex:1;min-width:0">' +
+            '<div class="pass-name-row" onclick="togglePrfTopDropdown(true)">' +
+              '<span class="pass-nickname">' + escapeHTML(dispNick) + '</span>' +
+              '<span class="pass-realname">ID: ' + escapeHTML(activeP.name) + '</span>' +
+              '<span class="pass-badge">' + (activeP.scope === 'default' ? '默认主号' : '独立小号') + '</span>' +
+            '</div>' +
+            '<div class="pass-signature">「' + escapeHTML(sigText) + '」</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="pass-foot">' +
+          '<div class="pass-stats">' +
+            '<div onclick="switchMsgTab(0,document.querySelector(\'.msg-nav-item\'))" style="cursor:pointer"><div class="pass-st-num">' + visibleFriends.length + '</div><div class="pass-st-lbl">' + (acctMode ? '本号角色' : '全部角色') + '</div></div>' +
+            '<div onclick="togglePrfTopDropdown(true)" style="cursor:pointer"><div class="pass-st-num">' + list.length + '</div><div class="pass-st-lbl">通行证</div></div>' +
+            '<div onclick="openFavPage()" style="cursor:pointer"><div class="pass-st-num">' + getFavorites().length + '</div><div class="pass-st-lbl">收藏夹</div></div>' +
+          '</div>' +
+          '<div class="pass-actions">' +
+            '<button class="pass-btn pass-btn-ghost" onclick="openPrfBindModal(\'' + activeP.id + '\')">契约角色</button>' +
+            '<button class="pass-btn pass-btn-solid" onclick="openPersonaModal(\'' + activeP.id + '\', 0)">编辑档案</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+      // 背面
+      '<div class="pass-face back">' +
+        '<div class="pass-head">' +
+          '<span class="pass-serial">ARCHIVE DATA · 背面档案</span>' +
+          '<div class="pass-flip-btn" onclick="flipPrfPassCard()">返回正面</div>' +
+        '</div>' +
+        '<div class="pass-back-grid">' +
+          '<div class="pass-back-box"><div class="pass-back-v">' + moodVal + '%</div><div class="pass-back-k">当前心情</div></div>' +
+          '<div class="pass-back-box"><div class="pass-back-v">' + totalMsgs + '</div><div class="pass-back-k">关联消息</div></div>' +
+          '<div class="pass-back-box" onclick="openPersonaModal(\'' + activeP.id + '\', 1)" style="cursor:pointer"><div class="pass-back-v">' + bioLen + '字</div><div class="pass-back-k">机密底稿 &gt;</div></div>' +
+        '</div>' +
+        '<div style="font-size:11px;color:rgba(255,255,255,0.68)">真名：' + escapeHTML(activeP.name) + ' · 关于你</div>' +
+        '<div class="pass-barcode-row">' +
+          '<div class="pass-barcode-lines"></div>' +
+          '<span class="pass-serial">GG-PASS</span>' +
+        '</div>' +
       '</div>' +
     '</div>' +
-    '<div class="prf-info">' +
-      '<div class="prf-name">' + escapeHTML(activeP.name) +
-        ' <span style="font-size:11px;color:#999;font-weight:500">(当前使用)</span>' +
-        (activeP.scope === 'friend' ? ' <span style="font-size:10px;color:#bbb">锁定</span>' : '') +
-      '</div>' +
-      '<div class="' + bioClass + '">' + escapeHTML(bioText).replace(/\n/g, '<br>') + '</div>' +
-      expandBtn +
-    '</div>' +
-    '<div class="prf-actions">' +
-      '<div class="prf-btn prf-btn-blk" onclick="openPersonaModal(\'' + activeP.id + '\')">编辑当前设定</div>' +
-      '<div class="prf-btn prf-btn-wht" onclick="openPersonaModal()">新建人设</div>' +
-    '</div>' +
-    '<div class="prf-section">' +
-      '<div class="prf-sec-title">Switch Persona</div>' +
-      '<div class="prf-scroll">';
+  '</div>';
 
-  list.forEach(function(p) {
-    var isActive = (p.id === activeP.id) ? 'active' : '';
-    var scopeIcon = p.scope === 'friend' ? '●' : '';
-    html +=
-      '<div class="prf-item ' + isActive + '" onclick="switchPersona(\'' + p.id + '\')">' +
-        '<div class="prf-circle">' + p.name.charAt(0).toUpperCase() + '</div>' +
-        '<div class="prf-pname">' + scopeIcon + escapeHTML(p.name) + '</div>' +
-      '</div>';
+  // 2. 随身空间圆环舱
+  html += '<div class="prf-sec-block">' +
+    '<div class="prf-sec-head">' +
+      '<span class="prf-sec-title2">Personal Space · 随身空间</span>' +
+      '<span class="prf-sec-sub2">左右滑动探索</span>' +
+    '</div>' +
+    '<div class="prf-ring-scroll">';
+
+  _prfSpaceModules.forEach(function(mod) {
+    html += '<div class="prf-ring-item" onclick="openPrfSpacePlaceholder(\'' + mod.key + '\')">' +
+      '<div class="prf-ring-circle">' +
+        '<svg viewBox="0 0 24 24">' + mod.icon + '</svg>' +
+        '<div class="prf-ring-tag">' + mod.tag + '</div>' +
+      '</div>' +
+      '<div class="prf-ring-name">' + mod.name + '</div>' +
+    '</div>';
   });
-
   html += '</div></div>';
 
-  // 锁定列表（如果有）
-  var lockList = list.filter(function(p){ return p.scope === 'friend' && p.lockedFriendIds && p.lockedFriendIds.length > 0 });
-  if (lockList.length > 0) {
-    html += '<div class="prf-section"><div class="prf-sec-title">锁定的好友</div>';
-    var friends = getFriends();
-lockList.forEach(function(p) {
-  var fnames = (p.lockedFriendIds || []).map(function(fid){
-    var f = friends.find(function(fr){ return fr.id === fid });
-    return f ? f.name : '未知';
-  }).join(', ');
-  html += '<div style="padding:8px 24px;font-size:12px;color:#555;display:flex;align-items:center;gap:8px">' +
-    '<span style="font-size:14px;color:#999">*</span>' +
-    '<strong>' + escapeHTML(fnames) + '</strong>' +
-    '<span style="color:#bbb">-></span>' +
-    '<span>' + escapeHTML(p.name) + '</span>' +
+  // 3. 状态与契约双卡片
+  html += '<div class="prf-sec-block">' +
+    '<div class="prf-sec-head">' +
+      '<span class="prf-sec-title2">Status &amp; Roster · 状态与契约</span>' +
+    '</div>' +
+    '<div class="prf-widget-grid">' +
+      '<div class="prf-w-card" onclick="openModal(\'moodModal\')">' +
+        '<div class="prf-w-top"><span class="prf-w-tag">MOOD</span><div class="prf-w-icon"><svg viewBox="0 0 24 24"><path d="M12 2v4m0 12v4M4.93 4.93l2.83 2.83m8.48 8.48l2.83 2.83M2 12h4m12 0h4"/></svg></div></div>' +
+        '<div><div class="prf-w-val">' + moodVal + ' <span style="font-size:11px;font-weight:500;color:var(--c3)">/ 100</span></div>' +
+        '<div class="prf-w-desc">' + escapeHTML(moodDesc) + ' · 点击调谐</div></div>' +
+      '</div>' +
+      '<div class="prf-w-card" onclick="openPrfBindModal(\'' + activeP.id + '\')">' +
+        '<div class="prf-w-top"><span class="prf-w-tag">ROSTER</span><div class="prf-w-icon"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></div></div>' +
+        '<div><div class="prf-w-val">' + visibleFriends.length + ' <span style="font-size:11px;font-weight:500;color:var(--c3)">位角色</span></div>' +
+        '<div class="prf-w-desc">' + (activeP.scope === 'default' ? '主号自动兜底承接中' : '小号独立契约绑定中') + '</div></div>' +
+      '</div>' +
+    '</div>' +
   '</div>';
-});
 
+  container.innerHTML = html;
+  updatePrfTopPill();
+
+  if (activeP.avatarKey && !avatarCache[activeP.avatarKey]) {
+    dbGet(activeP.avatarKey).then(function(blob) {
+      if (blob) {
+        avatarCache[activeP.avatarKey] = URL.createObjectURL(blob);
+        var avEl = document.getElementById('prfMainAv');
+        if (avEl) avEl.innerHTML = '<img src="' + avatarCache[activeP.avatarKey] + '">';
+        updatePrfTopPill();
+      }
+    }).catch(function(){});
+  }
+}
+
+/* ===== 顶部下拉卡包抽屉（短按切换账号，长按弹出角色契约绑定器） ===== */
+var _prfTdLongTimer = null;
+var _prfTdLongTriggered = false;
+
+function ensurePrfTopDropdownDOM() {
+  var ov = document.getElementById('prfTdOverlay');
+  if (!ov) {
+    ov = document.createElement('div');
+    ov.id = 'prfTdOverlay';
+    ov.className = 'prf-td-overlay';
+    ov.onclick = function(e){ if(e.target === ov) togglePrfTopDropdown(false); };
+    ov.innerHTML = '<div class="prf-td-sheet" id="prfTdSheet" onclick="event.stopPropagation()"></div>';
+    document.body.appendChild(ov);
+  }
+  return ov;
+}
+
+function togglePrfTopDropdown(forceState) {
+  var ov = ensurePrfTopDropdownDOM();
+  var isShow = (typeof forceState === 'boolean') ? forceState : !ov.classList.contains('show');
+  ov.classList.toggle('show', isShow);
+  if (isShow) renderPrfTopDropdown();
+}
+
+function prfTdItemDown(el, pid) {
+  _prfTdLongTriggered = false;
+  el.classList.add('pressing');
+  _prfTdLongTimer = setTimeout(function() {
+    _prfTdLongTriggered = true;
+    el.classList.remove('pressing');
+    if (navigator.vibrate) navigator.vibrate(20);
+    togglePrfTopDropdown(false);
+    openPrfBindModal(pid);
+  }, 420);
+}
+
+function prfTdItemUp(el, pid, ev) {
+  if (ev) {
+    ev.stopPropagation();
+    if (ev.cancelable) ev.preventDefault();
+  }
+  el.classList.remove('pressing');
+  if (_prfTdLongTimer) { clearTimeout(_prfTdLongTimer); _prfTdLongTimer = null; }
+  if (!_prfTdLongTriggered) {
+    _acctSwitchBlockUntil = Date.now() + 380;
+    switchPersona(pid);
+    togglePrfTopDropdown(false);
+  }
+}
+
+function prfTdItemCancel(el) {
+  el.classList.remove('pressing');
+  if (_prfTdLongTimer) { clearTimeout(_prfTdLongTimer); _prfTdLongTimer = null; }
+}
+
+function renderPrfTopDropdown() {
+  var sheet = document.getElementById('prfTdSheet');
+  if (!sheet) return;
+  var list = getUserPersonas();
+  var activeP = getCurrentAccountPersona();
+  var acctMode = isPersonaAccountMode();
+
+  var html = '<div class="prf-td-header">' +
+    '<span class="prf-td-title">点按切换账号 · 长按绑定角色</span>' +
+    '<div class="prf-td-iso ' + (acctMode ? 'on' : 'off') + '" onclick="event.stopPropagation();togglePersonaAccountMode()">' +
+      '<span class="prf-td-iso-dot"></span>' +
+      '<span>' + (acctMode ? '独立列表：开' : '列表互通：关') + '</span>' +
+    '</div>' +
+  '</div>';
+
+  html += '<div class="prf-td-list">';
+  list.forEach(function(p) {
+    var isOn = p.id === activeP.id;
+    var cnt = getFriendsForPersonaObj(p).length;
+    var dispNick = p.nickname || p.name;
+    var typeTag = p.scope === 'default' ? '默认主号' : normalizeRoleLabel(p.acctLink || '独立小号');
+    var avHtml = dispNick.charAt(0).toUpperCase();
+    if (p.avatarKey && avatarCache[p.avatarKey]) {
+      avHtml = '<img src="' + avatarCache[p.avatarKey] + '">';
+    }
+
+    html += '<div class="prf-td-item ' + (isOn ? 'active' : '') + '" ' +
+      'onclick="event.stopPropagation()" ' +
+      'onmousedown="prfTdItemDown(this,\'' + p.id + '\')" ' +
+      'onmouseup="prfTdItemUp(this,\'' + p.id + '\',event)" ' +
+      'onmouseleave="prfTdItemCancel(this)" ' +
+      'ontouchstart="prfTdItemDown(this,\'' + p.id + '\')" ' +
+      'ontouchend="prfTdItemUp(this,\'' + p.id + '\',event)" ' +
+      'ontouchmove="prfTdItemCancel(this)" ' +
+      'oncontextmenu="event.preventDefault();event.stopPropagation();togglePrfTopDropdown(false);openPrfBindModal(\'' + p.id + '\')">' +
+      '<div class="prf-td-av">' + avHtml + '</div>' +
+      '<div class="prf-td-info">' +
+        '<div class="prf-td-name"><span>' + escapeHTML(dispNick) + '</span><span class="prf-td-tag">' + escapeHTML(typeTag) + '</span></div>' +
+        '<div class="prf-td-sub">' + escapeHTML(p.signature || ('ID: ' + p.name)) + '</div>' +
+      '</div>' +
+      '<div class="prf-td-bindbtn" onclick="event.stopPropagation();togglePrfTopDropdown(false);openPrfBindModal(\'' + p.id + '\')">角色 (' + cnt + ')</div>' +
+    '</div>';
+  });
+  html += '</div>';
+
+  html += '<div class="prf-td-foot">' +
+    '<span>未分配给小号的角色默认与主号同行</span>' +
+    '<span style="font-size:11px;font-weight:700;color:var(--c1);cursor:pointer" onclick="event.stopPropagation();togglePrfTopDropdown(false);openPersonaModal(null, 0)">+ 新建档案</span>' +
+  '</div>';
+
+  sheet.innerHTML = html;
+}
+
+/* ===== 长按账号弹出的「角色契约绑定动效弹窗」 ===== */
+var _prfBindTargetId = null;
+
+function openPrfBindModal(personaId) {
+  _prfBindTargetId = personaId;
+  var ov = document.getElementById('prfBindModalOverlay');
+  if (!ov) {
+    ov = document.createElement('div');
+    ov.id = 'prfBindModalOverlay';
+    ov.className = 'prf-bm-overlay';
+    ov.onclick = function(e){ if(e.target === ov) closePrfBindModal(); };
+    ov.innerHTML = '<div class="prf-bm-card" id="prfBindModalCard" onclick="event.stopPropagation()"></div>';
+    document.body.appendChild(ov);
+  }
+  renderPrfBindModalContent();
+  ov.classList.add('show');
+}
+
+function closePrfBindModal() {
+  var ov = document.getElementById('prfBindModalOverlay');
+  if (ov) ov.classList.remove('show');
+  _prfBindTargetId = null;
+  renderProfile();
+  renderFriendList();
+}
+
+function buildCinemaTicketItemHtml(f, idx, isBound, isAuto, otherOwner, clickHandlerStr) {
+  var code = 'NO.' + String(idx + 1).padStart(2, '0');
+  var cardClass = 'tk-card' + (isBound ? ' on' : (isAuto ? ' auto-inherited' : ''));
+  var stampText = isBound ? '同行中' : (isAuto ? '默认同行' : '未检票');
+  var subCode = isBound ? 'ADMIT ONE' : (isAuto ? 'DEFAULT' : 'STANDBY');
+  var relText = f.relation || (otherOwner ? ('结识于 ' + otherOwner) : '结识');
+
+  var avHtml = f.name ? f.name.charAt(0).toUpperCase() : '?';
+  if (f.avatarKey && avatarCache[f.avatarKey]) {
+    avHtml = '<img src="' + avatarCache[f.avatarKey] + '">';
+  }
+
+  return '<div class="' + cardClass + '" onclick="' + clickHandlerStr + '">' +
+    '<div class="tk-notch-top"></div>' +
+    '<div class="tk-notch-bot"></div>' +
+    '<div class="tk-main">' +
+      '<div class="tk-av">' + avHtml + '</div>' +
+      '<div class="tk-info">' +
+        '<div class="tk-serial">TICKET · ' + code + '</div>' +
+        '<div class="tk-name"><span>' + escapeHTML(f.remark || f.name) + '</span><span class="tk-rel">' + escapeHTML(relText) + '</span></div>' +
+      '</div>' +
+    '</div>' +
+    '<div class="tk-stub">' +
+      '<div class="tk-stub-stamp">' + stampText + '</div>' +
+      '<div class="tk-stub-code">' + subCode + '</div>' +
+    '</div>' +
+  '</div>';
+}
+
+function renderPrfBindModalContent() {
+  var card = document.getElementById('prfBindModalCard');
+  if (!card) return;
+  var list = getUserPersonas();
+  var p = list.find(function(x){ return x.id === _prfBindTargetId; });
+  if (!p) return;
+
+  var allFriends = getFriends();
+  var isDefault = (p.scope === 'default');
+  var claimedBySub = getClaimedBySubPersonasMap(p.id);
+  var boundList = p.lockedFriendIds || [];
+  var dispNick = p.nickname || p.name;
+
+  var avHtml = dispNick.charAt(0).toUpperCase();
+  if (p.avatarKey && avatarCache[p.avatarKey]) {
+    avHtml = '<img src="' + avatarCache[p.avatarKey] + '">';
+  }
+
+  var html = '<div class="prf-bm-top">' +
+    '<div class="prf-bm-av">' + avHtml + '</div>' +
+    '<div style="flex:1;min-width:0">' +
+      '<div class="prf-bm-title">' + escapeHTML(dispNick) + '</div>' +
+      '<div class="prf-bm-sub">' + (isDefault ? '主账号 · 未分配角色默认同行' : '点选票根即可与此身份同行') + '</div>' +
+    '</div>' +
+  '</div>';
+
+  if (allFriends.length === 0) {
+    html += '<div style="text-align:center;padding:28px 0;font-size:12px;color:var(--c4)">暂无结识的人</div>';
+  } else {
+    html += '<div class="ticket-list" style="margin-bottom:16px;max-height:270px">';
+    allFriends.forEach(function(f, idx) {
+      var isExplicitlyBound = boundList.indexOf(f.id) >= 0;
+      var otherOwner = claimedBySub[f.id];
+      var isAutoInherited = isDefault && !isExplicitlyBound && !otherOwner;
+      html += buildCinemaTicketItemHtml(f, idx, isExplicitlyBound, isAutoInherited, otherOwner, 'togglePrfCharBind(\'' + f.id + '\')');
+    });
     html += '</div>';
   }
 
-  container.innerHTML = html;
+  html += '<div style="display:flex;gap:8px">' +
+    '<button class="pass-btn" style="flex:1;height:40px;background:var(--c7);color:var(--c1);border-radius:12px;font-size:12px" onclick="setPersonaAsDefaultMaster(\'' + p.id + '\')">' +
+      (isDefault ? '当前为主账号' : '设为主账号') +
+    '</button>' +
+    '<button class="pass-btn" style="flex:1;height:40px;background:#141416;color:#fff;border-radius:12px;font-size:12px" onclick="closePrfBindModal()">完成</button>' +
+  '</div>';
 
-  // 加载主头像
-  if (activeP.avatarKey) {
-    var avEl = document.getElementById('prfMainAv');
-    if (avEl) {
-      dbGet(activeP.avatarKey).then(function(blob) {
-        if (blob) avEl.innerHTML = '<img src="' + URL.createObjectURL(blob) + '" style="width:100%;height:100%;object-fit:cover">';
-      }).catch(function(){});
-    }
-  }
+  card.innerHTML = html;
 }
 
-// 切换人设（只能切 default 的）
-function switchPersona(id) {
-  var p = getUserPersonas().find(function(x){ return x.id === id });
-  // 如果点的是锁定的，跳到编辑
-  if (p && p.scope === 'friend') {
-    openPersonaModal(id);
-    return;
+function togglePrfCharBind(friendId) {
+  var list = getUserPersonas();
+  var p = list.find(function(x){ return x.id === _prfBindTargetId; });
+  if (!p) return;
+  if (!p.lockedFriendIds) p.lockedFriendIds = [];
+  var idx = p.lockedFriendIds.indexOf(friendId);
+  if (idx >= 0) {
+    p.lockedFriendIds.splice(idx, 1);
+  } else {
+    p.lockedFriendIds.push(friendId);
   }
+  localStorage.setItem('userPersonas', JSON.stringify(list));
+  renderPrfBindModalContent();
+}
+
+function setPersonaAsDefaultMaster(personaId) {
+  var list = getUserPersonas();
+  list.forEach(function(p) {
+    p.scope = (p.id === personaId) ? 'default' : 'friend';
+  });
+  localStorage.setItem('userPersonas', JSON.stringify(list));
+  renderPrfBindModalContent();
+  showToast('已设为主账号', 'ok');
+}
+
+function switchPersona(id) {
+  var p = getUserPersonas().find(function(x){ return x.id === id; });
+  if (!p) return;
+  _acctSwitchBlockUntil = Date.now() + 380;
+  _isPassFlipped = false;
   localStorage.setItem('activePersonaId', id);
   renderProfile();
+  renderFriendList();
+  showToast('已切换：' + (p.nickname || p.name), 'ok');
 }
 
+/* ===== Persona Studio · 档案工坊编辑逻辑 ===== */
 var _pmSelectedFriends = [];
+var _randomSigPool = [
+  '跑吧，我们都不属于这里。',
+  '拜托，请紧握这一刻。',
+  '我们是否知道我们心中的风筝在什么地方。',
+  '广告位招租。',
+  '正在加载平行宇宙…',
+  '万事胜意，平安喜乐。',
+  '有事请留言。'
+];
+
+function openFullscreenPersonaBio() {
+  var old = document.getElementById('loreFsOverlay');
+  if (old) old.remove();
+
+  var bioInput = document.getElementById('pmBio');
+  var currentVal = bioInput ? bioInput.value : '';
+
+  var ov = document.createElement('div');
+  ov.id = 'loreFsOverlay';
+  ov.className = 'lore-fs-overlay';
+  ov.innerHTML =
+    '<div class="lore-fs-top">' +
+      '<span style="font-size:13px;color:var(--c3);cursor:pointer;font-weight:600" onclick="closeFullscreenPersonaBio(false)">返回</span>' +
+      '<span class="lore-fs-title">关于你的一切</span>' +
+      '<span class="lore-fs-done" onclick="closeFullscreenPersonaBio(true)">完成</span>' +
+    '</div>' +
+    '<div class="lore-fs-body">' +
+      '<textarea class="lore-fs-textarea" id="loreFsTextarea" placeholder="书写你的外貌、性格、身世与过往经历…">' + escapeHTML(currentVal) + '</textarea>' +
+      '<div class="lore-fs-foot">' +
+        '<span>像玻璃一样纤细，尤其是你的心</span>' +
+        '<span id="loreFsWordCount">' + currentVal.length + ' 字</span>' +
+      '</div>' +
+    '</div>';
+
+  document.body.appendChild(ov);
+  var ta = document.getElementById('loreFsTextarea');
+  ta.addEventListener('input', function(){
+    document.getElementById('loreFsWordCount').textContent = ta.value.length + ' 字';
+  });
+
+  requestAnimationFrame(function(){
+    requestAnimationFrame(function(){
+      ov.classList.add('show');
+      ta.focus();
+    });
+  });
+}
+
+function closeFullscreenPersonaBio(save) {
+  var ov = document.getElementById('loreFsOverlay');
+  if (!ov) return;
+  if (save) {
+    var ta = document.getElementById('loreFsTextarea');
+    var bioInput = document.getElementById('pmBio');
+    if (ta && bioInput) {
+      bioInput.value = ta.value;
+      syncForgeLive();
+    }
+  }
+  ov.classList.remove('show');
+  setTimeout(function(){ if(ov.parentElement) ov.remove(); }, 360);
+}
+
+function switchForgeTab(idx, tabEl) {
+  document.querySelectorAll('#personaModal .forge-tab').forEach(function(t){ t.classList.remove('on'); });
+  if (tabEl) tabEl.classList.add('on');
+  document.querySelectorAll('#personaModal .forge-pane').forEach(function(p, i){
+    p.classList.toggle('on', i === idx);
+  });
+}
+
+function setForgeScope(sc) {
+  var scopeInput = document.getElementById('pmScope');
+  if (scopeInput) scopeInput.value = sc;
+  var defBtn = document.getElementById('fgScopeDefault');
+  var frBtn = document.getElementById('fgScopeFriend');
+  if (defBtn) defBtn.classList.toggle('on', sc === 'default');
+  if (frBtn) frBtn.classList.toggle('on', sc === 'friend');
+  var linkBox = document.getElementById('fgAcctLinkBox');
+  if (linkBox) linkBox.style.display = sc === 'friend' ? 'block' : 'none';
+  var tagEl = document.getElementById('forgeLiveScopeTag');
+  if (tagEl) tagEl.textContent = sc === 'default' ? 'MASTER PASS' : 'SUB PASS';
+  renderPmFriendCheckboxes(_pmSelectedFriends);
+}
+
+var _quickIdentityList = ['与主号无关', '本人小号', '主号的闺蜜', '前任', '暗恋者', '死对头', '邻居'];
+
+// 兼容旧版英文标识转中文自然描述
+function normalizeRoleLabel(val) {
+  if (!val) return '本人小号';
+  var legacyMap = {
+    alt: '本人小号',
+    bestie: '主号的闺蜜',
+    rival: '试探者',
+    stranger: '与主号无关',
+    '平行陌路': '与主号无关'
+  };
+  return legacyMap[val] || val;
+}
+
+function setForgeAcctLink(linkText) {
+  var normalized = normalizeRoleLabel(linkText);
+  var inp = document.getElementById('pmAcctLink');
+  if (inp) inp.value = normalized;
+  onForgeAcctLinkInput(normalized);
+}
+
+function onForgeAcctLinkInput(val) {
+  var v = (val || '').trim();
+  document.querySelectorAll('#fgAcctLinkChips .wx-q-chip').forEach(function(el){
+    el.classList.toggle('on', el.textContent === v);
+  });
+}
+
+function rollRandomPersonaSig() {
+  var sigInput = document.getElementById('pmSignature');
+  if (!sigInput) return;
+  var cur = sigInput.value;
+  var pool = _randomSigPool.filter(function(s){ return s !== cur; });
+  var pick = pool[Math.floor(Math.random() * pool.length)];
+  sigInput.value = pick;
+  syncForgeLive();
+}
+
+function syncForgeLive() {
+  var nickEl = document.getElementById('pmNickname');
+  var realEl = document.getElementById('pmName');
+  var sigEl = document.getElementById('pmSignature');
+  var bioEl = document.getElementById('pmBio');
+
+  var nick = nickEl ? nickEl.value.trim() : '';
+  var real = realEl ? realEl.value.trim() : '';
+  var sig = sigEl ? sigEl.value.trim() : '';
+  var bio = bioEl ? bioEl.value : '';
+
+  var displayNick = nick || real || '我';
+  var displayReal = real || nick || '我';
+
+  var letterEl = document.getElementById('forgeLiveAvLetter');
+  if (letterEl) letterEl.textContent = displayNick.charAt(0).toUpperCase();
+  var liveNickEl = document.getElementById('forgeLiveNick');
+  if (liveNickEl) liveNickEl.textContent = displayNick;
+  var liveRealEl = document.getElementById('forgeLiveReal');
+  if (liveRealEl) liveRealEl.textContent = 'ID: ' + displayReal;
+  var liveSigEl = document.getElementById('forgeLiveSig');
+  if (liveSigEl) liveSigEl.textContent = '「' + (sig || '写一句个签…') + '」';
+  var cntEl = document.getElementById('fgBioCount');
+  if (cntEl) cntEl.textContent = bio.length + ' 字';
+}
 
 function renderPmFriendCheckboxes(selectedIds) {
-  _pmSelectedFriends = selectedIds.slice();
+  _pmSelectedFriends = (selectedIds || []).slice();
   var container = document.getElementById('pmLockFriendList');
   if (!container) return;
   var friends = getFriends();
 
   if (friends.length === 0) {
-    container.innerHTML = '<span style="font-size:11px;color:var(--c4)">还没有好友</span>';
+    container.innerHTML = '<div style="font-size:11px;color:var(--c4);text-align:center;padding:28px 0">暂无结识的人</div>';
     return;
   }
 
-  var html = '';
-  friends.forEach(function(f) {
-    var isChecked = _pmSelectedFriends.indexOf(f.id) >= 0;
-    var initial = f.name ? f.name.charAt(0).toUpperCase() : '?';
-    var avHtml = '<span style="font-size:10px;font-weight:700;color:var(--c3)">' + initial + '</span>';
-    if (f.avatarKey && avatarCache[f.avatarKey]) {
-      avHtml = '<img src="' + avatarCache[f.avatarKey] + '" style="width:100%;height:100%;object-fit:cover">';
-    }
+  var curScope = document.getElementById('pmScope') ? document.getElementById('pmScope').value : 'default';
+  var claimed = getClaimedBySubPersonasMap(editingPersonaId);
 
-    html += '<div class="css-friend-check' + (isChecked ? ' checked' : '') + '" onclick="togglePmFriendCheck(\'' + f.id + '\',this)">';
-    html += '<div class="css-friend-check-box"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div>';
-    html += '<div class="css-friend-check-avatar">' + avHtml + '</div>';
-    html += '<span class="css-friend-check-name">' + escapeHTML(f.name) + '</span>';
-    html += '</div>';
+  var html = '<div class="ticket-list">';
+  friends.forEach(function(f, idx) {
+    var isBound = _pmSelectedFriends.indexOf(f.id) >= 0;
+    var otherOwner = claimed[f.id];
+    var isAuto = (curScope === 'default') && !isBound && !otherOwner;
+    html += buildCinemaTicketItemHtml(f, idx, isBound, isAuto, otherOwner, 'togglePmFriendCheck(\'' + f.id + '\')');
   });
-
+  html += '</div>';
   container.innerHTML = html;
 }
 
-function togglePmFriendCheck(friendId, el) {
+function togglePmFriendCheck(friendId) {
   var idx = _pmSelectedFriends.indexOf(friendId);
   if (idx >= 0) {
     _pmSelectedFriends.splice(idx, 1);
-    el.classList.remove('checked');
   } else {
     _pmSelectedFriends.push(friendId);
-    el.classList.add('checked');
   }
+  renderPmFriendCheckboxes(_pmSelectedFriends);
 }
 
-// 打开编辑框
-function openPersonaModal(id) {
+function openPersonaModal(id, defaultTabIdx) {
   editingPersonaId = id || null;
   personaAvatarBlob = null;
-  document.getElementById('pmTitle').textContent = id ? '编辑人设' : '新建人设';
-  document.getElementById('personaAvPreview').style.display = 'none';
+  document.getElementById('pmTitle').textContent = 'PERSONA STUDIO';
 
-  // 填充好友列表
-  // 渲染好友多选列表
-renderPmFriendCheckboxes([]);
+  var prevImg = document.getElementById('personaAvPreview');
+  var letterEl = document.getElementById('forgeLiveAvLetter');
+  if (prevImg) prevImg.style.display = 'none';
+  if (letterEl) letterEl.style.display = 'inline';
+
+  // 确保快捷标签里有「与主号无关」
+  var chipBox = document.getElementById('fgAcctLinkChips');
+  if (chipBox && chipBox.innerHTML.indexOf('与主号无关') < 0) {
+    chipBox.innerHTML =
+      '<span class="wx-q-chip" onclick="setForgeAcctLink(\'与主号无关\')">与主号无关</span>' +
+      '<span class="wx-q-chip on" onclick="setForgeAcctLink(\'本人小号\')">本人小号</span>' +
+      '<span class="wx-q-chip" onclick="setForgeAcctLink(\'主号的闺蜜\')">主号的闺蜜</span>' +
+      '<span class="wx-q-chip" onclick="setForgeAcctLink(\'前任\')">前任</span>' +
+      '<span class="wx-q-chip" onclick="setForgeAcctLink(\'暗恋者\')">暗恋者</span>' +
+      '<span class="wx-q-chip" onclick="setForgeAcctLink(\'死对头\')">死对头</span>';
+  }
 
   if (id) {
-    var p = getUserPersonas().find(function(x){ return x.id === id });
+    var p = getUserPersonas().find(function(x){ return x.id === id; });
     if (p) {
-      document.getElementById('pmName').value = p.name;
+      document.getElementById('pmName').value = p.name || '';
+      document.getElementById('pmNickname').value = p.nickname || p.name || '';
+      document.getElementById('pmSignature').value = p.signature || '';
       document.getElementById('pmBio').value = p.bio || '';
-      document.getElementById('pmScope').value = p.scope || 'default';
-      onScopeChange();
+      setForgeScope(p.scope || 'default');
+      setForgeAcctLink(p.acctLink || '本人小号');
       renderPmFriendCheckboxes(p.lockedFriendIds || []);
       document.getElementById('pmDelBtn').style.display = getUserPersonas().length > 1 ? 'block' : 'none';
-      // 加载头像预览
       if (p.avatarKey) {
         dbGet(p.avatarKey).then(function(blob) {
-          if (blob) {
-            var img = document.getElementById('personaAvPreview');
-            img.src = URL.createObjectURL(blob);
-            img.style.display = 'block';
+          if (blob && prevImg) {
+            prevImg.src = URL.createObjectURL(blob);
+            prevImg.style.display = 'block';
+            if (letterEl) letterEl.style.display = 'none';
           }
         }).catch(function(){});
       }
     }
   } else {
     document.getElementById('pmName').value = '';
+    document.getElementById('pmNickname').value = '';
+    document.getElementById('pmSignature').value = '';
     document.getElementById('pmBio').value = '';
-    document.getElementById('pmScope').value = 'default';
-    onScopeChange();
+    setForgeScope('friend');
+    setForgeAcctLink('本人小号');
+    renderPmFriendCheckboxes([]);
     document.getElementById('pmDelBtn').style.display = 'none';
   }
+
+  syncForgeLive();
+  var tabIdx = defaultTabIdx || 0;
+  var tabs = document.querySelectorAll('#personaModal .forge-tab');
+  if (tabs[tabIdx]) switchForgeTab(tabIdx, tabs[tabIdx]);
+
   openModal('personaModal');
 }
 
 function onScopeChange() {
   var v = document.getElementById('pmScope').value;
-  document.getElementById('pmLockField').style.display = v === 'friend' ? 'block' : 'none';
+  setForgeScope(v);
 }
 
 function previewPersonaAv(e) {
@@ -11210,27 +13411,39 @@ function previewPersonaAv(e) {
   if (!f) return;
   personaAvatarBlob = f;
   var img = document.getElementById('personaAvPreview');
+  var letterEl = document.getElementById('forgeLiveAvLetter');
   img.src = URL.createObjectURL(f);
   img.style.display = 'block';
+  if (letterEl) letterEl.style.display = 'none';
   e.target.value = '';
 }
 
-// 保存人设
 function savePersona() {
-  var name = document.getElementById('pmName').value.trim() || '神秘人';
+  var rawName = document.getElementById('pmName').value.trim();
+  var rawNick = document.getElementById('pmNickname').value.trim();
+  var name = rawName || rawNick || '神秘人';
+  var nickname = rawNick || name;
+  var signature = document.getElementById('pmSignature').value.trim() || '万事胜意，平安喜乐';
   var bio = document.getElementById('pmBio').value.trim();
   var scope = document.getElementById('pmScope').value;
-  var lockedFriendIds = scope === 'friend' ? _pmSelectedFriends.slice() : [];
+  var acctLink = (document.getElementById('pmAcctLink') ? document.getElementById('pmAcctLink').value.trim() : '') || '本人小号';
+  var lockedFriendIds = _pmSelectedFriends.slice();
   var list = getUserPersonas();
 
+  if (scope === 'default') {
+    list.forEach(function(item) { item.scope = 'friend'; });
+  }
+
   if (editingPersonaId) {
-    var p = list.find(function(x){ return x.id === editingPersonaId });
+    var p = list.find(function(x){ return x.id === editingPersonaId; });
     if (p) {
       p.name = name;
+      p.nickname = nickname;
+      p.signature = signature;
       p.bio = bio;
       p.scope = scope;
+      p.acctLink = acctLink;
       p.lockedFriendIds = lockedFriendIds;
-      // 头像
       if (personaAvatarBlob) {
         var avKey = 'personaAv_' + p.id;
         p.avatarKey = avKey;
@@ -11240,7 +13453,17 @@ function savePersona() {
     }
   } else {
     var newId = 'p_' + Date.now();
-var newP = { id: newId, name: name, bio: bio, avatarKey: null, scope: scope, lockedFriendIds: lockedFriendIds };
+    var newP = {
+      id: newId,
+      name: name,
+      nickname: nickname,
+      signature: signature,
+      bio: bio,
+      avatarKey: null,
+      scope: scope,
+      acctLink: acctLink,
+      lockedFriendIds: lockedFriendIds
+    };
     if (personaAvatarBlob) {
       var avKey = 'personaAv_' + newId;
       newP.avatarKey = avKey;
@@ -11248,35 +13471,894 @@ var newP = { id: newId, name: name, bio: bio, avatarKey: null, scope: scope, loc
       avatarCache[avKey] = URL.createObjectURL(personaAvatarBlob);
     }
     list.push(newP);
-    if (scope === 'default') localStorage.setItem('activePersonaId', newId);
+    localStorage.setItem('activePersonaId', newId);
+  }
+
+  if (!list.some(function(item){ return item.scope === 'default'; }) && list.length > 0) {
+    list[0].scope = 'default';
   }
 
   localStorage.setItem('userPersonas', JSON.stringify(list));
   personaAvatarBlob = null;
   closeModal('personaModal');
   renderProfile();
+  renderFriendList();
+  showToast('已保存', 'ok');
 }
 
-// 删除人设
 function deletePersona() {
   var list = getUserPersonas();
-  if (list.length <= 1) return alert('至少要保留一个人设哦');
-  if (!confirm('确定要删除这个人设吗？')) return;
+  if (list.length <= 1) return alert('至少保留一个档案');
+  if (!confirm('确定销毁此档案吗？')) return;
 
-  var p = list.find(function(x){ return x.id === editingPersonaId });
+  var p = list.find(function(x){ return x.id === editingPersonaId; });
   if (p && p.avatarKey) dbDel(p.avatarKey).catch(function(){});
 
-  list = list.filter(function(x){ return x.id !== editingPersonaId });
+  list = list.filter(function(x){ return x.id !== editingPersonaId; });
+  if (!list.some(function(item){ return item.scope === 'default'; }) && list.length > 0) {
+    list[0].scope = 'default';
+  }
   var aId = localStorage.getItem('activePersonaId');
   if (aId === editingPersonaId) {
-    var def = list.find(function(x){ return x.scope === 'default' });
+    var def = list.find(function(x){ return x.scope === 'default'; });
     localStorage.setItem('activePersonaId', def ? def.id : list[0].id);
   }
 
   localStorage.setItem('userPersonas', JSON.stringify(list));
   closeModal('personaModal');
   renderProfile();
+  renderFriendList();
 }
+
+/* ===== 根据角色名字生成拼音首字母信号 ID ===== */
+function getCharPinyinInitial(ch) {
+  if (/[a-zA-Z0-9]/.test(ch)) return ch.toUpperCase();
+  var directMap = {
+    '沈':'S','星':'X','回':'H','黎':'L','深':'S','祁':'Q','煜':'Y','秦':'Q','彻':'C','夏':'X','以':'Y','昼':'Z',
+    '陆':'L','景':'J','和':'H','左':'Z','然':'R','莫':'M','弈':'Y','M':'M','V':'V','齐':'Q','司':'S','礼':'L',
+    '查':'C','理':'L','苏':'S','萧':'X','逸':'Y','周':'Z','棋':'Q','洛':'L','白':'B','起':'Q','李':'L','泽':'Z',
+    '言':'Y','许':'X','墨':'M','凌':'L','肖':'X','顾':'G','时':'S','夜':'Y','林':'L','陈':'C','张':'Z','王':'W',
+    '江':'J','楚':'C','叶':'Y','温':'W','谢':'X','宋':'S','裴':'P','傅':'F','纪':'J','贺':'H','唐':'T','韩':'H'
+  };
+  if (directMap[ch]) return directMap[ch];
+  var boundaryChars = ['啊','芭','擦','搭','蛾','发','噶','哈','击','喀','垃','妈','拿','哦','啪','期','然','撒','塌','挖','昔','压','匝'];
+  var boundaryLtrs  = ['A','B','C','D','E','F','G','H','J','K','L','M','N','O','P','Q','R','S','T','W','X','Y','Z'];
+  for (var i = boundaryChars.length - 1; i >= 0; i--) {
+    if (ch.localeCompare(boundaryChars[i], 'zh-CN-u-co-pinyin') >= 0) {
+      return boundaryLtrs[i];
+    }
+  }
+  return 'X';
+}
+
+function makeFriendSignalCode(f) {
+  var nameStr = (f && f.name) ? f.name.trim() : '';
+  var initials = '';
+  for (var i = 0; i < nameStr.length && initials.length < 4; i++) {
+    var c = nameStr.charAt(i);
+    if (/[\u4e00-\u9fa5a-zA-Z0-9]/.test(c)) {
+      initials += getCharPinyinInitial(c);
+    }
+  }
+  if (!initials) initials = 'ID';
+  var numSuffix = (f && f.id) ? f.id.replace(/\D/g, '').slice(-4) : '0102';
+  if (!numSuffix) numSuffix = '0102';
+  return initials + '_' + numSuffix;
+}
+
+/* ===== 跨账号关系配置与双面认知引擎（支持：平行无关模式 + 主号默认30轮上下文 + 小号同步给主号开关） ===== */
+function getCrossBondConfig(personaId, friendId) {
+  if (!personaId || !friendId) return null;
+  try {
+    var all = JSON.parse(localStorage.getItem('crossBondConfigs') || '{}');
+    return all[personaId + '__' + friendId] || null;
+  } catch(e) { return null; }
+}
+
+function setCrossBondConfig(personaId, friendId, cfg) {
+  if (!personaId || !friendId) return;
+  try {
+    var all = JSON.parse(localStorage.getItem('crossBondConfigs') || '{}');
+    all[personaId + '__' + friendId] = cfg;
+    localStorage.setItem('crossBondConfigs', JSON.stringify(all));
+  } catch(e) {}
+}
+
+function getHistForSpecificPersona(friendId, personaObj) {
+  if (!friendId || !personaObj) return [];
+  var sk = (personaObj.scope === 'default' || personaObj.id === 'p_default')
+    ? friendId
+    : (friendId + '__acct_' + personaObj.id);
+  var activeBr = localStorage.getItem('activeBranch_' + sk) || 'main';
+  if (activeBr === 'main') {
+    return JSON.parse(localStorage.getItem('chat_' + sk) || '[]');
+  }
+  return JSON.parse(localStorage.getItem('chat_' + sk + '_b_' + activeBr) || '[]');
+}
+
+// 按「轮数」（1个user消息算1轮）截取最近 N 轮对话
+function sliceHistByRounds(histArray, maxRounds) {
+  var list = (histArray || []).filter(function(m){ return !m.rpMode; });
+  if (!maxRounds || maxRounds <= 0) return list;
+  var rCount = 0;
+  var cutIdx = list.length;
+  for (var i = list.length - 1; i >= 0; i--) {
+    if (list[i].role === 'user') {
+      rCount++;
+      if (rCount > maxRounds) {
+        cutIdx = i + 1;
+        break;
+      }
+    }
+    if (i === 0) cutIdx = 0;
+  }
+  return list.slice(cutIdx);
+}
+
+// ★★★ 内置小号/跨号提示词核心函数（支持平行无关模式、主号30轮上下文、小号互通主号） ★★★
+function buildCrossAccountPromptContext(friendObj, curPersona) {
+  if (!friendObj || !curPersona || !isPersonaAccountMode()) return '';
+  var personas = getUserPersonas();
+  var masterP = personas.find(function(p){ return p.scope === 'default'; }) || personas[0];
+  if (!masterP) return '';
+
+  // ==================== 情况 1：当前使用「小号」聊天 ====================
+  if (curPersona.id !== masterP.id) {
+    var defaultAcctRole = normalizeRoleLabel(curPersona.acctLink || '本人小号');
+    var bond = getCrossBondConfig(curPersona.id, friendObj.id) || {
+      linkMode: (defaultAcctRole === '与主号无关') ? 'unrelated' : 'linked',
+      roleType: defaultAcctRole,
+      maskState: 'hidden',
+      masterCtxRounds: 30,
+      syncToMaster: true
+    };
+
+    var roleDesc = normalizeRoleLabel(bond.roleType);
+
+    // ★ 模式B：与主号完全无关（单纯换个人设跟这位玩 / 平行世界）
+    if (bond.linkMode === 'unrelated' || roleDesc === '与主号无关') {
+      var pureCtx = '【独立平行世界设定】\n';
+      pureCtx += '当前与你对话的人是「' + curPersona.name + '」。在这条时间线里，你只认识「' + curPersona.name + '」，与其他任何账号或主号毫无关联，请完全按照你与「' + curPersona.name + '」的设定及当前对话自然互动。';
+      return pureCtx;
+    }
+
+    // ★ 模式A：与主号有关联（默认读取主号最近 30 轮上下文）
+    var masterRounds = (bond.masterCtxRounds !== undefined) ? parseInt(bond.masterCtxRounds) : 30;
+    var masterHist = masterRounds > 0 ? sliceHistByRounds(getHistForSpecificPersona(friendObj.id, masterP), masterRounds) : [];
+    var masterDigest = '';
+    if (masterHist.length > 0) {
+      masterDigest = '【你与「' + masterP.name + '」最近的对话记录（最近' + masterRounds + '轮）】\n';
+      masterHist.forEach(function(m){
+        var who = m.role === 'user' ? masterP.name : friendObj.name;
+        var txt = (m.content || '').replace(/\n+/g, ' ');
+        if (txt.length > 70) txt = txt.substring(0, 70) + '…';
+        masterDigest += who + '：' + txt + '\n';
+      });
+    }
+
+    var ctx = '【多重身份与关系背景】\n';
+    ctx += '你熟悉的人是「' + masterP.name + '」（你们的关系：' + (friendObj.relation || '熟人') + '）。\n';
+
+    var isAltLike = (roleDesc.indexOf('小号') >= 0 || roleDesc.indexOf('马甲') >= 0);
+
+    if (isAltLike) {
+      if (bond.maskState === 'hidden') {
+        ctx += '现在找你聊天的「' + curPersona.name + '」实际上是「' + masterP.name + '」偷偷创的小号（' + roleDesc + '），但你目前【完全不知道】TA就是' + masterP.name + '！\n';
+        ctx += '你把「' + curPersona.name + '」当成刚认识的人。请展现出你在外人面前的另一面（与面对' + masterP.name + '时的态度形成反差），若对方旁敲侧击提起' + masterP.name + '，请结合你们的真实聊天背景自然反应。\n';
+      } else if (bond.maskState === 'suspect') {
+        ctx += '现在找你聊天的「' + curPersona.name + '」是「' + masterP.name + '」的' + roleDesc + '。你虽然没有确凿证据，但从对方的语气细节里【隐约起了疑心】，怀疑屏幕对面就是' + masterP.name + '本人在试探你，你可以半真半假地观察或反套话。\n';
+      } else {
+        ctx += '现在找你聊天的「' + curPersona.name + '」是「' + masterP.name + '」的' + roleDesc + '，且你【完全清楚】这就是TA本人。你可以配合演戏、调侃TA换号找你的举动，或者直接戳穿。\n';
+      }
+    } else {
+      ctx += '现在找你聊天的「' + curPersona.name + '」，其身份是：「' + roleDesc + '」（与「' + masterP.name + '」或你存在这层关联）。\n';
+      if (bond.maskState === 'hidden') {
+        ctx += '对方目前隐藏了深层来意，表面上以「' + roleDesc + '」的身份与你接触。请结合你自身的性格，以及你对「' + masterP.name + '」的感情，对这位「' + roleDesc + '」展现出真实自然的态度、分寸感或提及「' + masterP.name + '」时的反应。\n';
+      } else if (bond.maskState === 'suspect') {
+        ctx += '你对这位「' + roleDesc + '」接近你的真实用意抱有一丝敏锐的直觉与戒备，觉得此事或许与「' + masterP.name + '」有关。\n';
+      } else {
+        ctx += '你完全清楚对方作为「' + roleDesc + '」的身份与来意，可以在对话中自然互动、聊起「' + masterP.name + '」或直接交锋。\n';
+      }
+    }
+
+    if (masterDigest) ctx += '\n' + masterDigest;
+    return ctx;
+  }
+
+  // ==================== 情况 2：当前使用「主号」聊天（将开启了互通的小号上下文同步给主号） ====================
+  var subBlocks = [];
+  personas.forEach(function(subP){
+    if (subP.id === masterP.id) return;
+    var defaultRole = normalizeRoleLabel(subP.acctLink || '本人小号');
+    var bond = getCrossBondConfig(subP.id, friendObj.id) || {
+      linkMode: (defaultRole === '与主号无关') ? 'unrelated' : 'linked',
+      roleType: defaultRole,
+      maskState: 'hidden',
+      masterCtxRounds: 30,
+      syncToMaster: true
+    };
+    var rLabel = normalizeRoleLabel(bond.roleType);
+
+    // 如果该小号是「与主号无关」模式，或者关闭了「同步给主号」开关，则主号完全不读取该小号记录
+    if (bond.linkMode === 'unrelated' || rLabel === '与主号无关') return;
+    if (bond.syncToMaster === false) return;
+
+    var subRounds = (bond.masterCtxRounds !== undefined) ? parseInt(bond.masterCtxRounds) : 30;
+    var subHist = sliceHistByRounds(getHistForSpecificPersona(friendObj.id, subP), Math.min(subRounds, 30));
+    if (subHist.length === 0) return;
+
+    var whoDesc = '';
+    if (rLabel.indexOf('小号') >= 0 || rLabel.indexOf('马甲') >= 0) {
+      if (bond.maskState === 'hidden') {
+        whoDesc = '一个叫「' + subP.name + '」的陌生人（你目前不知道这是' + masterP.name + '的小号）';
+      } else if (bond.maskState === 'suspect') {
+        whoDesc = '一个叫「' + subP.name + '」的人（你隐约怀疑这是' + masterP.name + '的小号）';
+      } else {
+        whoDesc = masterP.name + '的小号「' + subP.name + '」（你完全知情）';
+      }
+    } else {
+      whoDesc = rLabel + '「' + subP.name + '」';
+    }
+
+    var block = '▼ 近期你与' + whoDesc + '的对话记录：\n';
+    subHist.forEach(function(m){
+      var spk = m.role === 'user' ? subP.name : friendObj.name;
+      var line = (m.content || '').replace(/\n+/g, ' ');
+      if (line.length > 60) line = line.substring(0, 60) + '…';
+      block += spk + '：' + line + '\n';
+    });
+    subBlocks.push(block);
+  });
+
+  if (subBlocks.length > 0) {
+    return '【旁支账号互动记忆（已互通）】\n' + subBlocks.join('\n') + '（以上是你近期在另一边与相关之人的真实对话，你可在面对「' + masterP.name + '」时自然提及、试探或藏在心里）';
+  }
+  return '';
+}
+
+/* ===== 聊天页右上角 + 号菜单 & 寻人系统 ===== */
+var _spotCurrentFilter = 'all';
+
+function toggleMsgPlusMenu(e) {
+  if (e) e.stopPropagation();
+  var ov = document.getElementById('msgPlusPopOverlay');
+  if (!ov) {
+    ov = document.createElement('div');
+    ov.id = 'msgPlusPopOverlay';
+    ov.className = 'msg-plus-pop-overlay';
+    ov.onclick = function(){ ov.classList.remove('show'); };
+    ov.innerHTML =
+      '<div class="msg-plus-pop-menu" onclick="event.stopPropagation()">' +
+        '<div class="msg-plus-pop-item" onclick="document.getElementById(\'msgPlusPopOverlay\').classList.remove(\'show\');openCrossAcctSearchModal()">' +
+          '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>' +
+          '<span>寻人</span>' +
+        '</div>' +
+        '<div class="msg-plus-pop-div"></div>' +
+        '<div class="msg-plus-pop-item" onclick="document.getElementById(\'msgPlusPopOverlay\').classList.remove(\'show\');openGroupModal()">' +
+          '<svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>' +
+          '<span>群聊</span>' +
+        '</div>' +
+        '<div class="msg-plus-pop-div"></div>' +
+        '<div class="msg-plus-pop-item" onclick="document.getElementById(\'msgPlusPopOverlay\').classList.remove(\'show\');openAddFriend()">' +
+          '<svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>' +
+          '<span>结识新朋友</span>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(ov);
+  }
+  ov.classList.toggle('show');
+}
+
+function openCrossAcctSearchModal() {
+  var old = document.getElementById('crossAcctSearchOverlay');
+  if (old) old.remove();
+  _spotCurrentFilter = 'all';
+
+  var ov = document.createElement('div');
+  ov.id = 'crossAcctSearchOverlay';
+  ov.style.cssText = 'position:fixed;inset:0;max-width:480px;margin:0 auto;background:var(--bg);z-index:2200;display:flex;flex-direction:column;transform:translateY(100%);transition:transform .36s cubic-bezier(.16,1,.3,1);';
+  ov.innerHTML =
+    '<div style="background:var(--card);padding:44px 22px 14px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--c6);flex-shrink:0">' +
+      '<span style="font-size:13px;color:var(--c3);font-weight:600;cursor:pointer" onclick="closeCrossAcctSearchModal()">取消</span>' +
+      '<span style="font-size:12px;font-weight:800;letter-spacing:1.5px;color:var(--c1)">FIND · 寻人</span>' +
+      '<span style="font-size:12px;font-weight:700;background:#141416;color:#fff;padding:5px 14px;border-radius:16px;cursor:pointer" onclick="closeCrossAcctSearchModal()">完成</span>' +
+    '</div>' +
+    '<div style="flex:1;overflow-y:auto;padding:18px 20px 40px;scrollbar-width:none">' +
+      '<div class="spot-search-bar" style="background:var(--card)">' +
+        '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>' +
+        '<input type="text" id="crossSearchInput" placeholder="搜索名字、备注或印象词…" oninput="renderCrossAcctSearchResults(this.value)">' +
+      '</div>' +
+      '<div class="spot-filter-row">' +
+        '<span class="spot-chip on" data-sflt="all" onclick="setSpotFilter(\'all\',this)">全部身影</span>' +
+        '<span class="spot-chip" data-sflt="other" onclick="setSpotFilter(\'other\',this)">其他账号的人</span>' +
+        '<span class="spot-chip" data-sflt="dual" onclick="setSpotFilter(\'dual\',this)">双号共识</span>' +
+      '</div>' +
+      '<div class="spot-box" id="crossSearchList" style="max-height:none"></div>' +
+    '</div>';
+
+  document.body.appendChild(ov);
+  renderCrossAcctSearchResults('');
+  requestAnimationFrame(function(){
+    requestAnimationFrame(function(){
+      ov.style.transform = 'translateY(0)';
+    });
+  });
+}
+
+function closeCrossAcctSearchModal() {
+  var ov = document.getElementById('crossAcctSearchOverlay');
+  if (!ov) return;
+  ov.style.transform = 'translateY(100%)';
+  setTimeout(function(){ if(ov.parentElement) ov.remove(); }, 360);
+}
+
+function setSpotFilter(flt, el) {
+  _spotCurrentFilter = flt;
+  document.querySelectorAll('#crossAcctSearchOverlay .spot-chip').forEach(function(c){ c.classList.remove('on'); });
+  if (el) el.classList.add('on');
+  var inp = document.getElementById('crossSearchInput');
+  renderCrossAcctSearchResults(inp ? inp.value : '');
+}
+
+function renderCrossAcctSearchResults(kw) {
+  var listEl = document.getElementById('crossSearchList');
+  if (!listEl) return;
+  var keyword = (kw || '').trim().toLowerCase();
+  var allFriends = getFriends();
+  var personas = getUserPersonas();
+  var curP = getCurrentAccountPersona();
+  var curVisibleIds = getFriendsForPersonaObj(curP).map(function(f){ return f.id; });
+
+  var filtered = allFriends.filter(function(f){
+    if (keyword) {
+      var n = (f.name || '').toLowerCase();
+      var r = (f.remark || '').toLowerCase();
+      var rel = (f.relation || '').toLowerCase();
+      var t = (f.tags || []).join(' ').toLowerCase();
+      if (n.indexOf(keyword) < 0 && r.indexOf(keyword) < 0 && rel.indexOf(keyword) < 0 && t.indexOf(keyword) < 0) return false;
+    }
+    var inCur = curVisibleIds.indexOf(f.id) >= 0;
+    if (_spotCurrentFilter === 'other') return !inCur;
+    if (_spotCurrentFilter === 'dual') {
+      var ownerCount = 0;
+      personas.forEach(function(p){
+        if (getFriendsForPersonaObj(p).some(function(pf){ return pf.id === f.id; })) ownerCount++;
+      });
+      return ownerCount >= 2;
+    }
+    return true;
+  });
+
+  if (filtered.length === 0) {
+    listEl.innerHTML = '<div style="text-align:center;padding:38px 0;font-size:12px;color:var(--c4)">未寻获相关身影</div>';
+    return;
+  }
+
+  var maskLabels = { hidden: '隐瞒', suspect: '起疑', known: '知情' };
+
+  var html = '';
+  filtered.forEach(function(f) {
+    var alreadyInCur = curVisibleIds.indexOf(f.id) >= 0;
+    var owners = [];
+    personas.forEach(function(p){
+      var pFriends = getFriendsForPersonaObj(p);
+      if (pFriends.some(function(pf){ return pf.id === f.id; })) {
+        owners.push(p.nickname || p.name);
+      }
+    });
+
+    var bond = getCrossBondConfig(curP.id, f.id);
+    var bondBadge = '';
+    if (bond && curP.scope !== 'default') {
+      if (bond.linkMode === 'unrelated' || normalizeRoleLabel(bond.roleType) === '与主号无关') {
+        bondBadge = '<span class="spot-tag-mini">平行世界 · 纯换人设</span>';
+      } else {
+        var rDisp = normalizeRoleLabel(bond.roleType);
+        bondBadge = '<span class="spot-tag-mini">' + escapeHTML(rDisp) + ' · ' + (maskLabels[bond.maskState] || '隐瞒') + '</span>';
+      }
+    } else if (f.relation) {
+      bondBadge = '<span class="spot-tag-mini">' + escapeHTML(f.relation) + '</span>';
+    }
+
+    var subParts = [];
+    if (owners.length > 0) subParts.push(owners.join(' / '));
+    if (f.tags && f.tags.length > 0) subParts.push(f.tags.slice(0, 3).join(' · '));
+    var subInfo = subParts.length > 0 ? subParts.join(' · ') : '擦肩';
+
+    var avHtml = f.name ? f.name.charAt(0).toUpperCase() : '?';
+    if (f.avatarKey && avatarCache[f.avatarKey]) {
+      avHtml = '<img src="' + avatarCache[f.avatarKey] + '">';
+    }
+
+    html += '<div class="spot-row">' +
+      '<div class="spot-av" onclick="openEncounterApplySheet(\'' + f.id + '\')" style="cursor:pointer">' + avHtml + '</div>' +
+      '<div class="spot-mid" onclick="openEncounterApplySheet(\'' + f.id + '\')" style="cursor:pointer">' +
+        '<div class="spot-name">' + escapeHTML(f.remark || f.name) + bondBadge + '</div>' +
+        '<div class="spot-from">' + escapeHTML(subInfo) + '</div>' +
+      '</div>';
+
+    if (alreadyInCur) {
+      if (owners.length >= 2) {
+        html += '<button class="spot-act added" style="margin-right:6px" onclick="openDualMirrorModal(\'' + f.id + '\')">另一面</button>';
+      }
+      html += '<button class="spot-act added" style="background:#141416;color:#fff" onclick="closeCrossAcctSearchModal();openChatPage(\'' + f.id + '\')">发消息</button>';
+    } else {
+      html += '<button class="spot-act add" onclick="openEncounterApplySheet(\'' + f.id + '\')">+</button>';
+    }
+    html += '</div>';
+  });
+
+  listEl.innerHTML = html;
+}
+
+/* ===== 方案1：微信原生两步走（新增：与主号无关模式 / 主号默认30轮上下文 / 小号互通给主号开关） ===== */
+var _encTargetFriendId = null;
+var _encLinkMode = 'linked'; // 'linked' (与主号有关联) | 'unrelated' (与主号无关·纯换人设玩)
+var _encRoleType = '本人小号';
+var _encMaskState = 'hidden';
+var _encMasterCtxRounds = 30; // 默认30轮主号上下文
+var _encSyncToMaster = true;  // 默认开启小号记录互通给主号
+
+function openEncounterApplySheet(friendId) {
+  _encTargetFriendId = friendId;
+  var f = getFriends().find(function(x){ return x.id === friendId; });
+  if (!f) return;
+
+  var personas = getUserPersonas();
+  var masterP = personas.find(function(p){ return p.scope === 'default'; }) || personas[0];
+  var curP = getCurrentAccountPersona();
+  var curVisibleIds = getFriendsForPersonaObj(curP).map(function(x){ return x.id; });
+  var alreadyAdded = curVisibleIds.indexOf(friendId) >= 0;
+
+  var existingBond = getCrossBondConfig(curP.id, friendId);
+  var defaultAcctRole = normalizeRoleLabel(curP.acctLink || '本人小号');
+
+  if (existingBond) {
+    _encRoleType = normalizeRoleLabel(existingBond.roleType);
+    _encLinkMode = existingBond.linkMode || ((_encRoleType === '与主号无关') ? 'unrelated' : 'linked');
+    _encMaskState = existingBond.maskState || 'hidden';
+    _encMasterCtxRounds = (existingBond.masterCtxRounds !== undefined) ? parseInt(existingBond.masterCtxRounds) : 30;
+    _encSyncToMaster = (existingBond.syncToMaster !== false);
+  } else {
+    _encRoleType = defaultAcctRole;
+    _encLinkMode = (defaultAcctRole === '与主号无关') ? 'unrelated' : 'linked';
+    _encMaskState = 'hidden';
+    _encMasterCtxRounds = 30;
+    _encSyncToMaster = true;
+  }
+
+  var old = document.getElementById('encApplyOverlay');
+  if (old) old.remove();
+
+  var avHtml = f.name ? f.name.charAt(0).toUpperCase() : '?';
+  if (f.avatarKey && avatarCache[f.avatarKey]) {
+    avHtml = '<img src="' + avatarCache[f.avatarKey] + '">';
+  }
+
+  var owners = [];
+  personas.forEach(function(p){
+    if (getFriendsForPersonaObj(p).some(function(pf){ return pf.id === f.id; })) {
+      owners.push(p.nickname || p.name);
+    }
+  });
+  var sourceText = owners.length > 0 ? ('与「' + owners.join(' / ') + '」相识') : '寻人名录';
+
+  var relBadge = f.relation ? ('<span style="font-size:11px;font-weight:600;padding:2px 8px;border-radius:6px;background:var(--c7);color:var(--c2)">' + escapeHTML(f.relation) + '</span>') : '';
+  var tagsHtml = '';
+  if (f.tags && f.tags.length) {
+    f.tags.forEach(function(t){ tagsHtml += '<span class="wx-tag">' + escapeHTML(t) + '</span>'; });
+  }
+
+  var signalCode = makeFriendSignalCode(f);
+  var bioPreview = f.bio ? (f.bio.length > 48 ? f.bio.substring(0, 48) + '…' : f.bio) : '暂无签名';
+  var defaultGreet = '我是' + (curP.nickname || curP.name) + '，加个好友。';
+
+  var chipsHtml = '';
+  ['本人小号', '主号的闺蜜', '前任', '暗恋者', '死对头', '邻居', '初识朋友'].forEach(function(r) {
+    chipsHtml += '<span class="wx-q-chip' + (_encRoleType === r ? ' on' : '') + '" onclick="pickWxQuickRole(\'' + r + '\')">' + r + '</span>';
+  });
+
+  var curModeSummary = (_encLinkMode === 'unrelated') ? '与主号无关 · 纯换人设' : _encRoleType;
+
+  var ov = document.createElement('div');
+  ov.id = 'encApplyOverlay';
+  ov.className = 'wx-flow-overlay';
+
+  ov.innerHTML =
+    // 第一步：微信个人资料页
+    '<div class="wx-subpage">' +
+      '<div class="wx-nav">' +
+        '<div class="wx-back" onclick="closeWxFlowOverlay()"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></div>' +
+        '<div style="width:32px;height:32px;display:flex;align-items:center;justify-content:center;cursor:pointer;border-radius:50%" onclick="openDualMirrorModal(\'' + f.id + '\')">' +
+          '<svg viewBox="0 0 24 24" style="width:16px;height:16px;stroke:none"><circle cx="5" cy="12" r="1.5" fill="var(--c1)"/><circle cx="12" cy="12" r="1.5" fill="var(--c1)"/><circle cx="19" cy="12" r="1.5" fill="var(--c1)"/></svg>' +
+        '</div>' +
+      '</div>' +
+
+      '<div class="wx-profile-head">' +
+        '<div class="wx-av">' + avHtml + '</div>' +
+        '<div class="wx-head-info">' +
+          '<div class="wx-name"><span>' + escapeHTML(f.remark || f.name) + '</span>' + relBadge + '</div>' +
+          '<div class="wx-sub">名字：' + escapeHTML(f.name) + '<br>信号：' + escapeHTML(signalCode) + '</div>' +
+        '</div>' +
+      '</div>' +
+
+      '<div class="wx-group">' +
+        (tagsHtml ? (
+          '<div class="wx-cell">' +
+            '<div class="wx-cell-label">印象标签</div>' +
+            '<div class="wx-cell-val"><div class="wx-tags" style="margin-top:0">' + tagsHtml + '</div></div>' +
+          '</div>'
+        ) : '') +
+        '<div class="wx-cell">' +
+          '<div class="wx-cell-label">简介</div>' +
+          '<div class="wx-cell-val">' + escapeHTML(bioPreview) + '</div>' +
+        '</div>' +
+        '<div class="wx-cell">' +
+          '<div class="wx-cell-label">来源</div>' +
+          '<div class="wx-cell-val">' + escapeHTML(sourceText) + '</div>' +
+        '</div>' +
+      '</div>' +
+
+      '<div class="wx-action-group">' +
+        (alreadyAdded ? (
+          '<div class="wx-main-btn" onclick="closeWxFlowOverlay();closeCrossAcctSearchModal();openChatPage(\'' + f.id + '\')">' +
+            '<span>发消息</span>' +
+          '</div>' +
+          '<div class="wx-main-btn" style="border-top:0.5px solid var(--c6);font-size:14px;color:var(--c2);font-weight:600" onclick="document.getElementById(\'wxStep2Page\').classList.add(\'show\')">' +
+            '<span>修改关系与上下文设定 (' + escapeHTML(curModeSummary) + ')</span>' +
+          '</div>'
+        ) : (
+          '<div class="wx-main-btn" onclick="document.getElementById(\'wxStep2Page\').classList.add(\'show\')">' +
+            '<span>添加到通讯录</span>' +
+          '</div>'
+        )) +
+      '</div>' +
+    '</div>' +
+
+    // 第二步：申请添加朋友 & 跨号上下文配置页
+    '<div class="wx-subpage step2" id="wxStep2Page">' +
+      '<div class="wx-form-nav">' +
+        '<span style="font-size:15px;color:var(--c1);cursor:pointer" onclick="document.getElementById(\'wxStep2Page\').classList.remove(\'show\')">取消</span>' +
+        '<span class="wx-form-title">' + (alreadyAdded ? '关系与上下文设定' : '申请添加朋友') + '</span>' +
+        '<button class="wx-send-btn" onclick="confirmEncounterApply()">' + (alreadyAdded ? '保存' : '发送') + '</button>' +
+      '</div>' +
+
+      '<div class="wx-form-body">' +
+        (alreadyAdded ? '' : (
+          '<div class="wx-sec-label"><span>发送添加朋友申请</span></div>' +
+          '<div class="wx-input-card">' +
+            '<textarea class="wx-textarea" id="encGreetInput" placeholder="写一句打招呼的话…">' + escapeHTML(defaultGreet) + '</textarea>' +
+          '</div>'
+        )) +
+
+        '<div class="wx-sec-label"><span>世界线模式</span></div>' +
+        '<div class="scope-pill-group" style="margin-bottom:4px">' +
+          '<div class="scope-pill-opt' + (_encLinkMode==='linked'?' on':'') + '" id="wxModeLinkedBtn" onclick="setWxLinkMode(\'linked\')">' +
+            '<div class="scope-pill-title">与主号有关联</div>' +
+            '<div class="scope-pill-desc">大小号/闺蜜/前任，共享主号背景</div>' +
+          '</div>' +
+          '<div class="scope-pill-opt' + (_encLinkMode==='unrelated'?' on':'') + '" id="wxModeUnrelatedBtn" onclick="setWxLinkMode(\'unrelated\')">' +
+            '<div class="scope-pill-title">与主号无关</div>' +
+            '<div class="scope-pill-desc">纯换个人设玩，独立平行世界</div>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="wx-sec-label"><span id="wxRoleSecTitle">' + (_encLinkMode==='unrelated' ? '设置你在新世界里与TA的关系（选填）' : '设置你在对方眼里的身份（可直接打字自定义）') + '</span></div>' +
+        '<div class="wx-input-card">' +
+          '<input type="text" class="wx-clean-input" id="wxRoleFreeInput" value="' + escapeAttr(_encRoleType === '与主号无关' ? '' : _encRoleType) + '" placeholder="随便写任何身份，如：本人小号 / 闺蜜 / 前任 / 学妹…" oninput="onWxRoleInputChange(this.value)">' +
+          '<div class="wx-quick-chips" id="wxQuickRoleBox">' + chipsHtml + '</div>' +
+        '</div>' +
+
+        // 仅在「与主号有关联」模式下显示的：知情状态 + 主号30轮上下文 + 小号同步给主号开关
+        '<div id="wxLinkedExtraArea" style="display:' + (_encLinkMode==='linked'?'block':'none') + '">' +
+          '<div class="wx-sec-label"><span>针对「' + escapeHTML(masterP.nickname || masterP.name) + '」的知情状态</span></div>' +
+          '<div class="wx-radio-card" id="wxMaskRadioCard">' +
+            '<div class="wx-radio-row' + (_encMaskState==='hidden'?' on':'') + '" data-emask="hidden" onclick="selectEncMask(\'hidden\',this)">' +
+              '<div><div class="wx-r-title">完全隐瞒</div><div class="wx-r-desc">对方不知道深层关联，展现真实另一面</div></div>' +
+              '<svg class="wx-check-mark" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>' +
+            '</div>' +
+            '<div class="wx-radio-row' + (_encMaskState==='suspect'?' on':'') + '" data-emask="suspect" onclick="selectEncMask(\'suspect\',this)">' +
+              '<div><div class="wx-r-title">半遮半掩（起疑）</div><div class="wx-r-desc">对方会从你的语气细节里起疑心并暗中试探</div></div>' +
+              '<svg class="wx-check-mark" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>' +
+            '</div>' +
+            '<div class="wx-radio-row' + (_encMaskState==='known'?' on':'') + '" data-emask="known" onclick="selectEncMask(\'known\',this)">' +
+              '<div><div class="wx-r-title">直接知情 / 坦白</div><div class="wx-r-desc">对方一开始就清楚你的真实身份与来意</div></div>' +
+              '<svg class="wx-check-mark" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>' +
+            '</div>' +
+          '</div>' +
+
+          '<div class="wx-sec-label"><span>跨账号上下文互通设置</span></div>' +
+          '<div class="wx-input-card">' +
+            '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">' +
+              '<div>' +
+                '<div style="font-size:13.5px;font-weight:600;color:var(--c1)">携带主号上下文轮数</div>' +
+                '<div style="font-size:11px;color:var(--c3);margin-top:2px">让TA记得近期与主号聊过的事（默认30轮）</div>' +
+              '</div>' +
+              '<span style="font-size:15px;font-weight:800;color:var(--c1)" id="wxMasterRoundsVal">' + _encMasterCtxRounds + ' 轮</span>' +
+            '</div>' +
+            '<input type="range" id="wxMasterRoundsSlider" min="0" max="60" step="5" value="' + _encMasterCtxRounds + '" style="width:100%" oninput="onWxMasterRoundsChange(this.value)">' +
+
+            '<div style="display:flex;align-items:center;justify-content:space-between;margin-top:14px;padding-top:12px;border-top:0.5px solid var(--c6)">' +
+              '<div style="padding-right:10px">' +
+                '<div style="font-size:13.5px;font-weight:600;color:var(--c1)">将小号记录互通给主号</div>' +
+                '<div style="font-size:11px;color:var(--c3);margin-top:2px">开启后，切回主号聊天时TA也记得和这个小号聊过的内容</div>' +
+              '</div>' +
+              '<div class="set-switch' + (_encSyncToMaster ? ' on' : '') + '" id="wxSyncToMasterSw" onclick="toggleWxSyncToMaster(this)"></div>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+
+      '</div>' +
+    '</div>';
+
+  document.body.appendChild(ov);
+  requestAnimationFrame(function(){
+    requestAnimationFrame(function(){
+      ov.classList.add('show');
+    });
+  });
+}
+
+function setWxLinkMode(mode) {
+  _encLinkMode = mode;
+  var btnL = document.getElementById('wxModeLinkedBtn');
+  var btnU = document.getElementById('wxModeUnrelatedBtn');
+  if (btnL) btnL.classList.toggle('on', mode === 'linked');
+  if (btnU) btnU.classList.toggle('on', mode === 'unrelated');
+
+  var extraArea = document.getElementById('wxLinkedExtraArea');
+  if (extraArea) extraArea.style.display = (mode === 'linked') ? 'block' : 'none';
+
+  var secTitle = document.getElementById('wxRoleSecTitle');
+  if (secTitle) {
+    secTitle.textContent = (mode === 'unrelated')
+      ? '设置你在新世界里与TA的关系（选填，留空沿用原关系）'
+      : '设置你在对方眼里的身份（可直接打字自定义）';
+  }
+}
+
+function onWxMasterRoundsChange(val) {
+  _encMasterCtxRounds = parseInt(val) || 0;
+  var el = document.getElementById('wxMasterRoundsVal');
+  if (el) el.textContent = _encMasterCtxRounds + ' 轮';
+}
+
+function toggleWxSyncToMaster(el) {
+  _encSyncToMaster = !_encSyncToMaster;
+  if (el) el.classList.toggle('on', _encSyncToMaster);
+}
+
+function closeWxFlowOverlay() {
+  var ov = document.getElementById('encApplyOverlay');
+  if (!ov) return;
+  ov.classList.remove('show');
+  setTimeout(function(){ if(ov.parentElement) ov.remove(); }, 350);
+}
+
+function pickWxQuickRole(r) {
+  _encRoleType = r;
+  var inp = document.getElementById('wxRoleFreeInput');
+  if (inp) inp.value = r;
+  onWxRoleInputChange(r);
+}
+
+function onWxRoleInputChange(val) {
+  _encRoleType = (val || '').trim() || (_encLinkMode === 'unrelated' ? '与主号无关' : '本人小号');
+  document.querySelectorAll('#wxQuickRoleBox .wx-q-chip').forEach(function(c){
+    c.classList.toggle('on', c.textContent === _encRoleType);
+  });
+}
+
+function selectEncMask(mask, el) {
+  _encMaskState = mask;
+  document.querySelectorAll('#wxMaskRadioCard .wx-radio-row').forEach(function(r){
+    r.classList.toggle('on', r.getAttribute('data-emask') === mask);
+  });
+}
+
+function confirmEncounterApply() {
+  if (!_encTargetFriendId) return;
+  var curP = getCurrentAccountPersona();
+  var roleInp = document.getElementById('wxRoleFreeInput');
+  var rawInputRole = roleInp ? roleInp.value.trim() : '';
+  var finalRole = rawInputRole || (_encLinkMode === 'unrelated' ? '与主号无关' : _encRoleType);
+
+  var greetEl = document.getElementById('encGreetInput');
+  var greetText = greetEl ? greetEl.value.trim() : '';
+
+  setCrossBondConfig(curP.id, _encTargetFriendId, {
+    linkMode: _encLinkMode,
+    roleType: finalRole,
+    maskState: _encMaskState,
+    masterCtxRounds: _encMasterCtxRounds,
+    syncToMaster: _encSyncToMaster,
+    createdAt: Date.now()
+  });
+
+  var list = getUserPersonas();
+  var target = list.find(function(x){ return x.id === curP.id; });
+  if (target) {
+    if (!target.lockedFriendIds) target.lockedFriendIds = [];
+    if (target.lockedFriendIds.indexOf(_encTargetFriendId) < 0) {
+      target.lockedFriendIds.push(_encTargetFriendId);
+      localStorage.setItem('userPersonas', JSON.stringify(list));
+    }
+  }
+
+  var fid = _encTargetFriendId;
+  _encTargetFriendId = null;
+
+  if (greetText) {
+    var time = getNowTime();
+    var hist = getChatHist(fid);
+    hist.push({ role: 'user', content: greetText, time: time, date: getTodayStr(), ts: Date.now() });
+    setChatHist(fid, hist);
+    updateFriendLastMsg(greetText, time, fid);
+  }
+
+  closeWxFlowOverlay();
+  renderFriendList();
+  closeCrossAcctSearchModal();
+  setTimeout(function(){ openChatPage(fid); }, 240);
+}
+
+/* ===== 「另一面」双号对照镜 ===== */
+function openDualMirrorModal(friendId) {
+  var f = getFriends().find(function(x){ return x.id === friendId; });
+  if (!f) return;
+
+  var personas = getUserPersonas();
+  var masterP = personas.find(function(p){ return p.scope === 'default'; }) || personas[0];
+  var curP = getCurrentAccountPersona();
+  var compareP = (curP.id !== masterP.id) ? curP : (personas.find(function(p){ return p.id !== masterP.id; }) || curP);
+
+  var mHist = getHistForSpecificPersona(friendId, masterP).filter(function(m){ return m.role === 'assistant' && !m.rpMode; });
+  var sHist = getHistForSpecificPersona(friendId, compareP).filter(function(m){ return m.role === 'assistant' && !m.rpMode; });
+
+  var mLast = mHist.length > 0 ? mHist[mHist.length - 1] : null;
+  var sLast = sHist.length > 0 ? sHist[sHist.length - 1] : null;
+
+  var bond = getCrossBondConfig(compareP.id, friendId) || {
+    linkMode: 'linked',
+    roleType: compareP.acctLink || '本人小号',
+    maskState: 'hidden',
+    masterCtxRounds: 30,
+    syncToMaster: true
+  };
+  var roleDisp = normalizeRoleLabel(bond.roleType);
+  var isUnrelated = (bond.linkMode === 'unrelated' || roleDisp === '与主号无关');
+  var maskMap = { hidden: '完全隐瞒', suspect: '已起疑心', known: '直接知情' };
+  var statusSummary = isUnrelated
+    ? '与主号无关 · 独立平行世界'
+    : (roleDisp + ' · ' + (maskMap[bond.maskState] || '隐瞒') + ' · 主号' + (bond.masterCtxRounds !== undefined ? bond.masterCtxRounds : 30) + '轮');
+
+  var old = document.getElementById('dualMirrorOverlay');
+  if (old) old.remove();
+
+  var avHtml = f.name ? f.name.charAt(0).toUpperCase() : '?';
+  if (f.avatarKey && avatarCache[f.avatarKey]) {
+    avHtml = '<img src="' + avatarCache[f.avatarKey] + '">';
+  }
+
+  var ov = document.createElement('div');
+  ov.id = 'dualMirrorOverlay';
+  ov.className = 'prf-bm-overlay show';
+  ov.style.zIndex = '2450';
+  ov.onclick = function(e){ if(e.target === ov) ov.remove(); };
+
+  ov.innerHTML =
+    '<div class="enc-card-sheet" onclick="event.stopPropagation()">' +
+      '<div class="prf-bm-top">' +
+        '<div class="prf-bm-av">' + avHtml + '</div>' +
+        '<div style="flex:1;min-width:0">' +
+          '<div class="prf-bm-title">' + escapeHTML(f.name) + ' · 另一面</div>' +
+          '<div class="prf-bm-sub">不同身份下的态度与心声</div>' +
+        '</div>' +
+      '</div>' +
+
+      '<div class="dual-mirror-grid">' +
+        '<div class="dm-side">' +
+          '<div class="dm-acct-tag">MASTER · 主号面前</div>' +
+          '<div class="dm-acct-name">对「' + escapeHTML(masterP.nickname || masterP.name) + '」</div>' +
+          '<div class="dm-bubble-preview">' + escapeHTML(mLast ? mLast.content : '（尚无对话）') + '</div>' +
+          '<div class="dm-voice-preview">心声：' + escapeHTML((mLast && mLast.innerVoice) ? mLast.innerVoice : '未捕捉') + '</div>' +
+        '</div>' +
+        '<div class="dm-side dark-side">' +
+          '<div class="dm-acct-tag">ANOTHER SIDE · 另一面</div>' +
+          '<div class="dm-acct-name">对「' + escapeHTML(compareP.nickname || compareP.name) + '」</div>' +
+          '<div class="dm-bubble-preview">' + escapeHTML(sLast ? sLast.content : '（尚无对话）') + '</div>' +
+          '<div class="dm-voice-preview">心声：' + escapeHTML((sLast && sLast.innerVoice) ? sLast.innerVoice : '未捕捉') + '</div>' +
+        '</div>' +
+      '</div>' +
+
+      (compareP.id !== masterP.id ? (
+        '<div style="background:var(--c7);border-radius:14px;padding:10px 12px;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;gap:8px">' +
+          '<div style="font-size:11px;color:var(--c2);flex:1;min-width:0"><strong>' + escapeHTML(compareP.nickname || compareP.name) + '</strong>：' + escapeHTML(statusSummary) + '</div>' +
+          (isUnrelated ? '' : '<span style="font-size:11px;font-weight:800;color:var(--c1);cursor:pointer;padding:4px 8px;background:var(--card);border-radius:8px;flex-shrink:0" onclick="cycleBondMaskState(\'' + compareP.id + '\',\'' + f.id + '\')">切换状态 ↻</span>') +
+        '</div>'
+      ) : '') +
+
+      '<button class="pass-btn" style="width:100%;height:40px;background:#141416;color:#fff;border-radius:12px;font-size:12px" onclick="document.getElementById(\'dualMirrorOverlay\').remove()">关闭</button>' +
+    '</div>';
+
+  document.body.appendChild(ov);
+}
+
+function cycleBondMaskState(personaId, friendId) {
+  var bond = getCrossBondConfig(personaId, friendId) || {
+    linkMode: 'linked',
+    roleType: '本人小号',
+    maskState: 'hidden',
+    masterCtxRounds: 30,
+    syncToMaster: true
+  };
+  var order = ['hidden', 'suspect', 'known'];
+  var nextIdx = (order.indexOf(bond.maskState) + 1) % order.length;
+  bond.maskState = order[nextIdx];
+  setCrossBondConfig(personaId, friendId, bond);
+  openDualMirrorModal(friendId);
+  var inp = document.getElementById('crossSearchInput');
+  if (inp) renderCrossAcctSearchResults(inp.value);
+}
+
+function addExistingRoleToCurrentAccount(friendId) {
+  openEncounterApplySheet(friendId);
+}
+
+/* ===== 多账号共享同一角色时：按账号自动隔离聊天记录与分支 ===== */
+(function enablePerAccountChatIsolation(){
+  // 获取当前账号与该角色组合后的专属存储 Key 前缀
+  // 规则：默认主号(p_default 或 scope === 'default')继续使用原版 friendId，100%保留你原有的全部聊天记录！
+  // 当切换到其他独立小号时，自动使用 friendId + '__acct_' + 小号ID，实现小号与同一角色拥有全新独立的聊天记录！
+  function getScopedFriendKey(friendId) {
+    if (!friendId) return friendId;
+    if (!isPersonaAccountMode()) return friendId;
+    var curP = getCurrentAccountPersona();
+    if (!curP || curP.scope === 'default' || curP.id === 'p_default') {
+      return friendId;
+    }
+    return friendId + '__acct_' + curP.id;
+  }
+
+  window.getBranches = function(friendId) {
+    var sk = getScopedFriendKey(friendId);
+    return JSON.parse(localStorage.getItem('branches_' + sk) || '[]');
+  };
+  window.setBranches = function(friendId, list) {
+    var sk = getScopedFriendKey(friendId);
+    localStorage.setItem('branches_' + sk, JSON.stringify(list));
+  };
+  window.getActiveBranchId = function(friendId) {
+    var sk = getScopedFriendKey(friendId);
+    return localStorage.getItem('activeBranch_' + sk) || 'main';
+  };
+  window.setActiveBranchId = function(friendId, branchId) {
+    var sk = getScopedFriendKey(friendId);
+    localStorage.setItem('activeBranch_' + sk, branchId);
+  };
+  window.getBranchHist = function(friendId, branchId) {
+    var sk = getScopedFriendKey(friendId);
+    /* ★修复C */
+    var key = (!branchId || branchId === 'main') ? ('chat_' + sk) : ('chat_' + sk + '_b_' + branchId);
+    var raw = localStorage.getItem(key);
+    try {
+      var arr = JSON.parse(raw || '[]');
+      return Array.isArray(arr) ? arr : [];
+    } catch(e) {
+      console.error('聊天记录解析失败:', key, e);
+      try { if(!localStorage.getItem(key + '_损坏备份')) localStorage.setItem(key + '_损坏备份', raw); } catch(_){}
+      return [];
+    }
+  };
+  window.setBranchHist = function(friendId, branchId, hist) {
+    var sk = getScopedFriendKey(friendId);
+    if (!branchId || branchId === 'main') {
+      localStorage.setItem('chat_' + sk, JSON.stringify(hist));
+    } else {
+      localStorage.setItem('chat_' + sk + '_b_' + branchId, JSON.stringify(hist));
+    }
+  };
+})();
 
 function formatCenterTime(d) {
   var now = new Date();
@@ -14283,6 +17365,96 @@ function removeChatInlineCSS(){
   if(el) el.remove();
 }
 
+function getChatInlineCssPresets(){
+  try {
+    return JSON.parse(localStorage.getItem('chatInlineCssPresets') || '[]');
+  } catch(e) {
+    return [];
+  }
+}
+
+function setChatInlineCssPresets(list){
+  localStorage.setItem('chatInlineCssPresets', JSON.stringify(list));
+}
+
+function renderChatInlineCssPresets(){
+  var container = document.getElementById('chatInlinePresetList');
+  if(!container) return;
+  var presets = getChatInlineCssPresets();
+  if(presets.length === 0){
+    container.innerHTML = '<span style="font-size:11px;color:var(--c4)">暂无预设，可在下方输入名称将当前代码存为预设</span>';
+    return;
+  }
+  var html = '';
+  presets.forEach(function(p, i){
+    html += '<span class="add-f-tag" style="position:relative;padding-right:22px;font-size:11px" onclick="loadChatInlineCssPreset(' + i + ')">';
+    html += escapeHTML(p.name);
+    html += '<span style="position:absolute;right:6px;top:50%;transform:translateY(-50%);font-size:10px;color:var(--c4);cursor:pointer;padding:2px" onclick="event.stopPropagation();deleteChatInlineCssPreset(' + i + ')">×</span>';
+    html += '</span>';
+  });
+  container.innerHTML = html;
+}
+
+function saveChatInlineCssPreset(){
+  var nameInput = document.getElementById('chatInlinePresetName');
+  var ta = document.getElementById('chatInlineCssInput');
+  if(!nameInput || !ta) return;
+  var name = nameInput.value.trim();
+  var css = ta.value.trim();
+  if(!name){
+    showToast('请输入预设名称', 'err');
+    return;
+  }
+  if(!css){
+    showToast('请先填写 CSS 代码再存为预设', 'err');
+    return;
+  }
+  var presets = getChatInlineCssPresets();
+  var existIdx = -1;
+  presets.forEach(function(p, i){ if(p.name === name) existIdx = i; });
+  var obj = { name: name, css: css, createdAt: Date.now() };
+  if(existIdx >= 0){
+    presets[existIdx] = obj;
+    showToast('预设「' + name + '」已更新', 'ok');
+  } else {
+    presets.push(obj);
+    showToast('预设「' + name + '」已保存', 'ok');
+  }
+  setChatInlineCssPresets(presets);
+  nameInput.value = '';
+  renderChatInlineCssPresets();
+}
+
+function loadChatInlineCssPreset(idx){
+  var presets = getChatInlineCssPresets();
+  if(idx < 0 || idx >= presets.length) return;
+  var p = presets[idx];
+  var ta = document.getElementById('chatInlineCssInput');
+  if(ta){
+    ta.value = p.css;
+    // 实时预览
+    var el = document.getElementById('chatInlineCSSStyle');
+    if(!el){
+      el = document.createElement('style');
+      el.id = 'chatInlineCSSStyle';
+    }
+    document.head.appendChild(el);
+    el.textContent = scopeCssSelectors(p.css, '#chatPage');
+  }
+  showToast('已加载预设「' + p.name + '」，点击下方保存即可生效', 'info');
+}
+
+function deleteChatInlineCssPreset(idx){
+  var presets = getChatInlineCssPresets();
+  if(idx < 0 || idx >= presets.length) return;
+  var name = presets[idx].name;
+  if(!confirm('确定删除样式预设「' + name + '」吗？')) return;
+  presets.splice(idx, 1);
+  setChatInlineCssPresets(presets);
+  renderChatInlineCssPresets();
+  showToast('预设已删除', 'ok');
+}
+
 function openChatInlineCssModal(){
   toggleCtMenu();
   if(!chatFriend) return;
@@ -14296,7 +17468,7 @@ function openChatInlineCssModal(){
   overlay.className = 'modal-overlay show';
   overlay.onclick = function(e){ if(e.target === overlay) closeChatInlineCssModal(); };
   
-  overlay.innerHTML = '<div class="modal-panel" onclick="event.stopPropagation()" style="max-height:88vh">' +
+  overlay.innerHTML = '<div class="modal-panel" onclick="event.stopPropagation()" style="max-height:90vh">' +
     '<div class="modal-bar"></div>' +
     '<div class="modal-title">聊天框专属 CSS（' + escapeHTML(chatFriend.name) + '）<button class="modal-close" onclick="closeChatInlineCssModal()">✕</button></div>' +
     '<div style="font-size:11px;color:var(--c3);margin-bottom:12px;line-height:1.6">' +
@@ -14304,7 +17476,16 @@ function openChatInlineCssModal(){
       '优先级关系：<strong>本聊天框专属 CSS &gt; 设置里的自定义 CSS</strong>。' +
     '</div>' +
     '<div class="field">' +
-      '<textarea id="chatInlineCssInput" class="css-editor-textarea" style="min-height:220px" placeholder="/* 仅在本聊天框生效的样式，例如： */&#10;.ct-row.is-me .ct-bubble { background: #333 !important; }&#10;.ct-row:not(.is-me) .ct-bubble { background: #fff !important; }" spellcheck="false">' + escapeHTML(currentCss) + '</textarea>' +
+      '<label>聊天框样式预设</label>' +
+      '<div id="chatInlinePresetList" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px"></div>' +
+      '<div style="display:flex;gap:8px">' +
+        '<input type="text" id="chatInlinePresetName" placeholder="输入预设名称..." style="flex:1;height:36px;padding:0 12px;border:1.5px solid var(--c5);border-radius:10px;font-size:13px;background:var(--c7);color:var(--c1);outline:none;font-family:inherit">' +
+        '<button class="btn btn-secondary" style="width:auto;padding:0 14px;margin:0;height:36px;font-size:11px" onclick="saveChatInlineCssPreset()">存为预设</button>' +
+      '</div>' +
+    '</div>' +
+    '<div class="field">' +
+      '<label>CSS 代码</label>' +
+      '<textarea id="chatInlineCssInput" class="css-editor-textarea" style="min-height:200px" placeholder="/* 仅在本聊天框生效的样式，例如： */&#10;.ct-row.is-me .ct-bubble { background: #333 !important; }&#10;.ct-row:not(.is-me) .ct-bubble { background: #fff !important; }" spellcheck="false">' + escapeHTML(currentCss) + '</textarea>' +
     '</div>' +
     '<button class="btn btn-primary" onclick="saveChatInlineCssModal()">保存并应用</button>' +
     '<button class="btn btn-secondary" onclick="clearChatInlineCssModal()">清除本聊天框样式</button>' +
@@ -14312,6 +17493,7 @@ function openChatInlineCssModal(){
   '</div>';
   
   document.body.appendChild(overlay);
+  renderChatInlineCssPresets();
   
   // 实时预览输入
   var ta = document.getElementById('chatInlineCssInput');
@@ -14329,7 +17511,6 @@ function openChatInlineCssModal(){
 function closeChatInlineCssModal(){
   var ov = document.getElementById('chatInlineCssOverlay');
   if(ov) ov.remove();
-  // 恢复已保存的状态（取消未保存的实时预览）
   if(chatFriend) applyChatInlineCSS(chatFriend.id);
 }
 
@@ -16007,40 +19188,20 @@ function confirmSendVoice(){
 
 function buildVoiceBubbleHtml(voiceText, time){
   var len = voiceText.length;
-  
-  // 语速：中文约4字/秒，最短1秒，最长60秒
   var dur = Math.max(1, Math.min(60, Math.round(len / 4)));
   var durStr = dur < 60 ? dur + '"' : Math.floor(dur/60) + "'" + (dur%60) + '"';
-  
-  // 波形条数：按时长来，1秒≈3条，最少3条最多32条
-  var barCount = Math.max(3, Math.min(32, Math.round(dur * 2.5)));
-  
-  // 气泡宽度：播放按钮30 + gap10 + 波形(条数*4.5) + gap10 + 时长30 + padding28
-  // 确保内容不会溢出
-  var contentW = 30 + 10 + barCount * 4.5 + 10 + 30 + 28;
-  var bubbleW = Math.max(120, Math.min(240, Math.round(contentW)));
-  
-  // 波形高度：模拟说话节奏，不纯随机
+  var barCount = Math.max(5, Math.min(22, Math.round(dur * 2)));
+  var contentW = 24 + 8 + barCount * 4.5 + 8 + 26 + 24;
+  var bubbleW = Math.max(105, Math.min(205, Math.round(contentW)));
   var wavesHtml = '';
   for(var i = 0; i < barCount; i++){
     var phase = i / barCount;
-    var base = Math.sin(phase * Math.PI) * 10 + 6;
-    var jitter = (Math.random() - 0.5) * 8;
-    var h = Math.max(3, Math.min(20, Math.round(base + jitter)));
+    var base = Math.sin(phase * Math.PI) * 8 + 5;
+    var jitter = (Math.random() - 0.5) * 6;
+    var h = Math.max(3, Math.min(16, Math.round(base + jitter)));
     wavesHtml += '<i style="height:' + h + 'px"></i>';
   }
-  
-  return '<div class="ct-voice" style="width:' + bubbleW + 'px" onclick="this.classList.toggle(\'open\')">' +
-    '<div class="ct-voice-bar">' +
-      '<div class="ct-voice-play"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>' +
-      '<div class="ct-voice-waves">' + wavesHtml + '</div>' +
-      '<span class="ct-voice-dur">' + durStr + '</span>' +
-    '</div>' +
-    '<div class="ct-voice-text">' +
-      escapeHTML(voiceText) +
-      '<div class="ct-voice-convert">-- 转文字 --</div>' +
-    '</div>' +
-  '</div>';
+  return '<div class="ct-voice" style="width:' + bubbleW + 'px" onclick="this.classList.toggle(\'open\')"><div class="ct-voice-bar"><div class="ct-voice-play"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></div><div class="ct-voice-waves">' + wavesHtml + '</div><span class="ct-voice-dur">' + durStr + '</span></div><div class="ct-voice-text">' + escapeHTML(voiceText) + '<div class="ct-voice-convert">-- 转文字 --</div></div></div>';
 }
 
 // 重新刷新当前聊天框
@@ -22333,7 +25494,7 @@ function deleteRegexRule() {
   showToast('已删除', 'ok');
 }
 
-/* ===== 自定义 JS 扩展插件系统 ===== */
+/* ===== 自定义 JS 扩展插件系统（支持单个独立导出与分享） ===== */
 var editingJsPluginId = null;
 
 function getJsPlugins(){
@@ -22373,7 +25534,8 @@ function renderJsPluginList(){
     var descText = p.desc ? escapeHTML(p.desc) : '无描述';
     var codeLen = (p.code || '').length;
 
-    html += '<div style="background:var(--card);border:1px solid var(--c6);border-radius:14px;padding:14px 16px;display:flex;align-items:center;gap:12px">';
+    html += '<div style="background:var(--card);border:1px solid var(--c6);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:10px">';
+    html += '<div style="display:flex;align-items:center;gap:12px">';
     html += '<div class="set-switch' + (p.enabled ? ' on' : '') + '" onclick="toggleJsPlugin(\'' + p.id + '\', this)" style="flex-shrink:0"></div>';
     html += '<div style="flex:1;min-width:0;cursor:pointer" onclick="openJsPluginModal(\'' + p.id + '\')">';
     html += '<div style="font-size:14px;font-weight:700;color:var(--c1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + escapeHTML(p.name) + '</div>';
@@ -22383,7 +25545,12 @@ function renderJsPluginList(){
     html += '<span style="background:var(--c7);padding:2px 6px;border-radius:4px">' + codeLen + ' 字符</span>';
     html += '</div>';
     html += '</div>';
-    html += '<button class="btn btn-secondary" style="width:auto;height:30px;padding:0 10px;margin:0;font-size:11px;flex-shrink:0" onclick="runSingleJsPlugin(\'' + p.id + '\', true)">运行</button>';
+    html += '</div>';
+    html += '<div style="display:flex;gap:6px;padding-top:8px;border-top:1px solid var(--c6)">';
+    html += '<button class="btn btn-secondary" style="flex:1;height:28px;margin:0;font-size:11px" onclick="runSingleJsPlugin(\'' + p.id + '\', true)">运行</button>';
+    html += '<button class="btn btn-secondary" style="flex:1;height:28px;margin:0;font-size:11px" onclick="exportSingleJsPlugin(\'' + p.id + '\')">单独导出</button>';
+    html += '<button class="btn btn-secondary" style="flex:1;height:28px;margin:0;font-size:11px" onclick="shareSingleJsPlugin(\'' + p.id + '\')">分享插件</button>';
+    html += '</div>';
     html += '</div>';
   });
 
@@ -22516,7 +25683,78 @@ function executeJsPluginCode(name, code, showSuccessToast){
   }
 }
 
-// 导入与导出 JS 插件
+// 单独导出某个 JS 插件（导出为独立 .json 文件，保留插件名、描述与运行设置）
+function exportSingleJsPlugin(id){
+  var p = getJsPlugins().find(function(x){ return x.id === id; });
+  if(!p) return;
+  var safeName = (p.name || '插件').replace(/[\\/:*?"<>|]/g, '_');
+  var payload = {
+    _gg_js_plugins: true,
+    plugins: [p]
+  };
+  var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url;
+  a.download = 'JS插件_' + safeName + '.json';
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('已导出插件「' + p.name + '」', 'ok');
+}
+
+// 分享单个 JS 插件（优先调用手机/系统分享面板，否则一键复制完整插件 JSON / 代码）
+function shareSingleJsPlugin(id){
+  var p = getJsPlugins().find(function(x){ return x.id === id; });
+  if(!p) return;
+  var shareObj = {
+    _gg_js_plugins: true,
+    plugins: [{
+      name: p.name,
+      desc: p.desc || '',
+      runMode: p.runMode || 'startup',
+      code: p.code,
+      enabled: true
+    }]
+  };
+  var shareText = JSON.stringify(shareObj, null, 2);
+
+  // 如果支持系统级文件/文本分享（如手机浏览器）
+  if(navigator.share){
+    var safeName = (p.name || '插件').replace(/[\\/:*?"<>|]/g, '_');
+    var file = null;
+    try {
+      file = new File([shareText], 'JS插件_' + safeName + '.json', { type: 'application/json' });
+    } catch(e) {}
+
+    if(file && navigator.canShare && navigator.canShare({ files: [file] })){
+      navigator.share({
+        title: 'JS插件：' + p.name,
+        text: p.desc || '骨骨小手机 JS 扩展插件',
+        files: [file]
+      }).catch(function(){});
+      return;
+    }
+
+    navigator.share({
+      title: 'JS插件：' + p.name,
+      text: p.code
+    }).catch(function(){});
+    return;
+  }
+
+  // 桌面端或不支持 navigator.share 时，直接复制代码到剪贴板
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(p.code).then(function(){
+      showToast('已复制「' + p.name + '」的代码，可直接发给好友', 'ok');
+    }).catch(function(){
+      fallbackCopy(p.code);
+    });
+  } else {
+    fallbackCopy(p.code);
+  }
+}
+
+// 导出全部与导入 JS 插件
 function exportJsPlugins(){
   var plugins = getJsPlugins();
   if(plugins.length === 0){
@@ -22527,10 +25765,10 @@ function exportJsPlugins(){
   var url = URL.createObjectURL(blob);
   var a = document.createElement('a');
   a.href = url;
-  a.download = 'JS扩展插件_' + new Date().toLocaleDateString() + '.json';
+  a.download = 'JS扩展插件合集_' + new Date().toLocaleDateString() + '.json';
   a.click();
   URL.revokeObjectURL(url);
-  showToast('已导出 ' + plugins.length + ' 个插件', 'ok');
+  showToast('已导出全部 ' + plugins.length + ' 个插件', 'ok');
 }
 
 function importJsPlugins(){
@@ -22545,11 +25783,10 @@ function handleJsPluginFileImport(e){
   reader.onload = function(ev){
     var text = ev.target.result || '';
     var plugins = getJsPlugins();
-    // 判断是 JSON 插件包还是单个 .js 文件
     if(f.name.endsWith('.json')){
       try {
         var data = JSON.parse(text);
-        var list = data.plugins || (Array.isArray(data) ? data : []);
+        var list = data.plugins || (Array.isArray(data) ? data : (data.name && data.code ? [data] : []));
         var added = 0;
         list.forEach(function(item){
           if(item && item.name && item.code){
@@ -22572,7 +25809,6 @@ function handleJsPluginFileImport(e){
         showToast('JSON 解析失败: ' + err.message, 'err');
       }
     } else {
-      // 直接把单个 .js 文件当成一个新插件导入
       var plugName = f.name.replace(/\.(js|txt)$/i, '');
       plugins.push({
         id: 'jsp_' + Date.now() + '_' + Math.random().toString(36).substr(2,4),
@@ -22601,6 +25837,123 @@ function handleJsPluginFileImport(e){
       }
     });
   }, 300);
+})();
+
+/* ★补丁：小号失踪记录扫描与一键找回 + 导出全量包含小号记录 */
+(function patchSubAccountRecoveryAndExport(){
+  // 1. 升级导出函数：打包所有小号(__acct_)和所有分支(_b_)的聊天记录
+  var _origGetIOSections = window.getIOSections;
+  var _origExecuteIOExport = window.executeIOExport;
+
+  function parseChatKey(k){
+    var rest = k.substring(5), branchId = 'main', friendId, acctId = 'p_default';
+    if(rest.indexOf('_b_') >= 0){ var bp = rest.split('_b_'); rest = bp[0]; branchId = bp[1]; }
+    friendId = rest;
+    if(rest.indexOf('__acct_') >= 0){ var ap = rest.split('__acct_'); friendId = ap[0]; acctId = ap[1]; }
+    return { friendId: friendId, acctId: acctId, branchId: branchId };
+  }
+
+  function buildChatScanRows(chatKeys){
+    var friends = getFriends(), personas = getUserPersonas(), curP = getCurrentAccountPersona();
+    var html = '';
+    chatKeys.forEach(function(k){
+      var arr = [];
+      try { arr = JSON.parse(localStorage.getItem(k) || '[]'); } catch(e){}
+      if(!Array.isArray(arr) || !arr.length) return;
+      var info = parseChatKey(k);
+      var fObj = friends.find(function(x){ return x.id === info.friendId; });
+      var pObj = personas.find(function(x){ return x.id === info.acctId; });
+      var fName = fObj ? fObj.name : ('已删角色(' + info.friendId.slice(-4) + ')');
+      var pName = info.acctId === 'p_default' ? '默认主号' : (pObj ? (pObj.nickname || pObj.name) : ('失联小号(' + info.acctId.slice(-4) + ')'));
+      var last = arr[arr.length-1] ? String(arr[arr.length-1].content || '').substring(0, 24) : '';
+      html += '<div style="border-top:1px solid var(--c6);padding:8px 0">' +
+        '<div style="display:flex;justify-content:space-between;font-size:12px"><b>' + escapeHTML(fName) + '</b><span style="color:#059669">' + arr.length + ' 条</span></div>' +
+        '<div style="font-size:10px;color:var(--c3)">' + escapeHTML(pName) + ' · ' + escapeHTML(info.branchId) + ' · ' + escapeHTML(last) + '</div>' +
+        '<div style="display:flex;gap:6px;margin-top:6px">' +
+          '<button class="btn btn-primary" style="flex:1;height:26px;margin:0;font-size:10px" onclick="recoverChatKeyToCurrentAcct(\'' + k + '\',\'' + info.friendId + '\')">恢复到当前账号</button>' +
+          '<button class="btn btn-secondary" style="width:auto;padding:0 10px;height:26px;margin:0;font-size:10px" onclick="recoverChatKeyToMaster(\'' + k + '\',\'' + info.friendId + '\')">恢复到主号</button>' +
+        '</div></div>';
+    });
+    return html || '<div style="font-size:11px;color:var(--c4);text-align:center;padding:12px 0">没有非空聊天记录</div>';
+  }
+
+  var _origRenderDataDebug = window.renderDataDebug;
+  window.renderDataDebug = function(){
+    if(_origRenderDataDebug) _origRenderDataDebug.apply(this, arguments);
+    var body = document.getElementById('dataDebugBody');
+    if(!body) return;
+    var old = document.getElementById('chatScanBox');
+    if(old) old.remove();
+
+    var chatKeys = (window.getAllChatStoreKeys ? window.getAllChatStoreKeys() : [])
+      .filter(function(k){ return k.indexOf('chat_') === 0 && k.indexOf('_损坏备份') < 0; });
+
+    var box = document.createElement('details');
+    box.id = 'chatScanBox';
+    box.style.cssText = 'background:rgba(5,150,105,0.06);border:1.5px solid rgba(5,150,105,0.2);border-radius:14px;padding:10px 14px;margin-bottom:18px';
+    box.innerHTML =
+      '<summary style="font-size:13px;font-weight:800;color:#059669;cursor:pointer;list-style:none">🔍 聊天记录扫描 & 小号找回（' + chatKeys.length + ' 份）▾</summary>' +
+      '<button class="btn btn-primary" style="height:28px;margin:10px 0 4px;font-size:11px" onclick="autoHealAllSubAccountChats(true);setTimeout(renderDataDebug,50)">一键自动修复</button>' +
+      '<div id="chatScanRows" style="max-height:320px;overflow-y:auto"></div>';
+
+    function fill(){
+      if(box._built) return;
+      box._built = true;
+      document.getElementById('chatScanRows').innerHTML = buildChatScanRows(chatKeys);
+    }
+    box.addEventListener('toggle', function(){
+      window._chatScanOpen = box.open;
+      if(box.open) fill();
+    });
+    body.insertBefore(box, body.firstChild);
+    if(window._chatScanOpen){ box.open = true; fill(); }  // 刷新后保持原来的展开状态
+  };
+
+  // 一键把某份记录恢复/绑定到当前登录的账号（小号或主号）
+  window.recoverChatKeyToCurrentAcct = function(sourceKey, friendId){
+    var raw = localStorage.getItem(sourceKey);
+    if(!raw) return showToast('记录为空', 'err');
+    var curP = getCurrentAccountPersona();
+    var targetSk = (!isPersonaAccountMode() || !curP || curP.scope === 'default' || curP.id === 'p_default')
+      ? friendId
+      : (friendId + '__acct_' + curP.id);
+    var targetKey = 'chat_' + targetSk;
+
+    if(targetKey !== sourceKey){
+      var existing = JSON.parse(localStorage.getItem(targetKey) || '[]');
+      var incoming = JSON.parse(raw || '[]');
+      if(existing.length > 0 && existing.length !== incoming.length){
+        if(!confirm('当前账号下已有 ' + existing.length + ' 条记录，是否用找回的 ' + incoming.length + ' 条记录覆盖？（取消则合并追加）')){
+          incoming = existing.concat(incoming);
+        }
+      }
+      localStorage.setItem(targetKey, JSON.stringify(incoming));
+    }
+    // 确保当前小号勾选绑定了这个角色，否则在列表里被隐藏看不见！
+    var pList = getUserPersonas();
+    var pTarget = pList.find(function(x){ return x.id === curP.id; });
+    if(pTarget && pTarget.scope !== 'default'){
+      if(!pTarget.lockedFriendIds) pTarget.lockedFriendIds = [];
+      if(pTarget.lockedFriendIds.indexOf(friendId) < 0){
+        pTarget.lockedFriendIds.push(friendId);
+        localStorage.setItem('userPersonas', JSON.stringify(pList));
+      }
+    }
+    localStorage.setItem('activeBranch_' + targetSk, 'main');
+    renderFriendList();
+    renderDataDebug();
+    showToast('已成功恢复到「' + (curP.nickname || curP.name) + '」并绑定该角色！', 'ok');
+  };
+
+  window.recoverChatKeyToMaster = function(sourceKey, friendId){
+    var raw = localStorage.getItem(sourceKey);
+    if(!raw) return;
+    localStorage.setItem('chat_' + friendId, raw);
+    localStorage.setItem('activeBranch_' + friendId, 'main');
+    renderFriendList();
+    renderDataDebug();
+    showToast('已恢复到默认主号！', 'ok');
+  };
 })();
 </script>
 </body>
