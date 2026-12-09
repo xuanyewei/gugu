@@ -10041,6 +10041,15 @@ function appendBubble(role, text, time, animate, showAvatar, tsSet, needAvSlot, 
   text = applyRegex(text, 'render', false, chatFriend ? chatFriend.id : null);
 // 跳过RP消息在线上模式不显示
 if(text === '[RP剧情]') return;
+  if(role === 'system'){
+    var sysDiv = document.createElement('div');
+    sysDiv.className = 'ct-time';
+    sysDiv.style.cssText = 'text-align:center;padding:8px 18px;font-size:11px;color:var(--c3);line-height:1.5';
+    sysDiv.textContent = text;
+    document.getElementById('ctBody').appendChild(sysDiv);
+    scrollChatBottom();
+    return sysDiv;
+  }
   if(!tsSet) tsSet = getTimestampSettings(chatFriend ? chatFriend.id : null);
   if(needAvSlot === undefined) needAvSlot = true;
   
@@ -13596,6 +13605,7 @@ function sliceHistByRounds(histArray, maxRounds) {
 }
 
 // ★★★ 内置小号/跨号提示词核心函数（支持平行无关模式、主号30轮上下文、小号互通主号） ★★★
+// ★★★ 内置小号/跨号提示词核心函数（含拒绝记录记忆、平行无关模式、主号30轮上下文、小号互通主号） ★★★
 function buildCrossAccountPromptContext(friendObj, curPersona) {
   if (!friendObj || !curPersona || !isPersonaAccountMode()) return '';
   var personas = getUserPersonas();
@@ -13610,24 +13620,33 @@ function buildCrossAccountPromptContext(friendObj, curPersona) {
       roleType: defaultAcctRole,
       maskState: 'hidden',
       masterCtxRounds: 30,
-      syncToMaster: true
+      syncToMaster: true,
+      rejectHistory: []
     };
 
     var roleDesc = normalizeRoleLabel(bond.roleType);
+    var rejectNote = '';
+    if (bond.rejectHistory && bond.rejectHistory.length > 0) {
+      rejectNote = '\n【此前好友申请波折】\n在通过好友之前，你曾拒绝过「' + curPersona.name + '」' + bond.rejectHistory.length + '次：\n';
+      bond.rejectHistory.forEach(function(rh, idx){
+        rejectNote += '· 第' + (idx + 1) + '次对方申请说：「' + (rh.greet || '请求添加好友') + '」，你当时的拒绝理由是：「' + (rh.reason || '未通过') + '」\n';
+      });
+      rejectNote += '（后来对方再次申请你才通过，可在对话态度中自然延续这份记忆）\n';
+    }
 
     // ★ 模式B：与主号完全无关（单纯换个人设跟这位玩 / 平行世界）
     if (bond.linkMode === 'unrelated' || roleDesc === '与主号无关') {
       var pureCtx = '【独立平行世界设定】\n';
       pureCtx += '当前与你对话的人是「' + curPersona.name + '」。在这条时间线里，你只认识「' + curPersona.name + '」，与其他任何账号或主号毫无关联，请完全按照你与「' + curPersona.name + '」的设定及当前对话自然互动。';
-      return pureCtx;
+      return pureCtx + rejectNote;
     }
 
-    // ★ 模式A：与主号有关联（默认读取主号最近 30 轮上下文）
+    // ★ 模式A：与主号有关联（仅在后台给AI阅读主号最近30轮消息，小号聊天框本身是全新独立的）
     var masterRounds = (bond.masterCtxRounds !== undefined) ? parseInt(bond.masterCtxRounds) : 30;
     var masterHist = masterRounds > 0 ? sliceHistByRounds(getHistForSpecificPersona(friendObj.id, masterP), masterRounds) : [];
     var masterDigest = '';
     if (masterHist.length > 0) {
-      masterDigest = '【你与「' + masterP.name + '」最近的对话记录（最近' + masterRounds + '轮）】\n';
+      masterDigest = '【你与「' + masterP.name + '」在主号那边的近期聊天背景（仅作你内心的背景记忆，当前你正在和「' + curPersona.name + '」的全新独立对话框里聊天）】\n';
       masterHist.forEach(function(m){
         var who = m.role === 'user' ? masterP.name : friendObj.name;
         var txt = (m.content || '').replace(/\n+/g, ' ');
@@ -13638,17 +13657,18 @@ function buildCrossAccountPromptContext(friendObj, curPersona) {
 
     var ctx = '【多重身份与关系背景】\n';
     ctx += '你熟悉的人是「' + masterP.name + '」（你们的关系：' + (friendObj.relation || '熟人') + '）。\n';
+    ctx += '注意：当前是一个全新的聊天窗口，正在找你说话的账号叫「' + curPersona.name + '」。\n';
 
     var isAltLike = (roleDesc.indexOf('小号') >= 0 || roleDesc.indexOf('马甲') >= 0);
 
     if (isAltLike) {
       if (bond.maskState === 'hidden') {
-        ctx += '现在找你聊天的「' + curPersona.name + '」实际上是「' + masterP.name + '」偷偷创的小号（' + roleDesc + '），但你目前【完全不知道】TA就是' + masterP.name + '！\n';
-        ctx += '你把「' + curPersona.name + '」当成刚认识的人。请展现出你在外人面前的另一面（与面对' + masterP.name + '时的态度形成反差），若对方旁敲侧击提起' + masterP.name + '，请结合你们的真实聊天背景自然反应。\n';
+        ctx += '实际上「' + curPersona.name + '」是「' + masterP.name + '」偷偷创的小号（' + roleDesc + '），但你目前【完全不知道】TA就是' + masterP.name + '！\n';
+        ctx += '你把「' + curPersona.name + '」当成刚加上好友的新认识的人。请展现出你在外人面前的另一面（与面对' + masterP.name + '时的态度形成反差），若对方旁敲侧击提起' + masterP.name + '，请结合你们的真实聊天背景自然反应。\n';
       } else if (bond.maskState === 'suspect') {
-        ctx += '现在找你聊天的「' + curPersona.name + '」是「' + masterP.name + '」的' + roleDesc + '。你虽然没有确凿证据，但从对方的语气细节里【隐约起了疑心】，怀疑屏幕对面就是' + masterP.name + '本人在试探你，你可以半真半假地观察或反套话。\n';
+        ctx += '「' + curPersona.name + '」是「' + masterP.name + '」的' + roleDesc + '。你虽然没有确凿证据，但从对方的语气细节里【隐约起了疑心】，怀疑屏幕对面就是' + masterP.name + '本人在试探你，你可以半真半假地观察或反套话。\n';
       } else {
-        ctx += '现在找你聊天的「' + curPersona.name + '」是「' + masterP.name + '」的' + roleDesc + '，且你【完全清楚】这就是TA本人。你可以配合演戏、调侃TA换号找你的举动，或者直接戳穿。\n';
+        ctx += '「' + curPersona.name + '」是「' + masterP.name + '」的' + roleDesc + '，且你【完全清楚】这就是TA本人开小号来找你。你可以配合演戏、调侃TA换号加你的举动，或者直接戳穿。\n';
       }
     } else {
       ctx += '现在找你聊天的「' + curPersona.name + '」，其身份是：「' + roleDesc + '」（与「' + masterP.name + '」或你存在这层关联）。\n';
@@ -13661,6 +13681,7 @@ function buildCrossAccountPromptContext(friendObj, curPersona) {
       }
     }
 
+    if (rejectNote) ctx += rejectNote;
     if (masterDigest) ctx += '\n' + masterDigest;
     return ctx;
   }
@@ -13679,7 +13700,6 @@ function buildCrossAccountPromptContext(friendObj, curPersona) {
     };
     var rLabel = normalizeRoleLabel(bond.roleType);
 
-    // 如果该小号是「与主号无关」模式，或者关闭了「同步给主号」开关，则主号完全不读取该小号记录
     if (bond.linkMode === 'unrelated' || rLabel === '与主号无关') return;
     if (bond.syncToMaster === false) return;
 
@@ -13690,7 +13710,7 @@ function buildCrossAccountPromptContext(friendObj, curPersona) {
     var whoDesc = '';
     if (rLabel.indexOf('小号') >= 0 || rLabel.indexOf('马甲') >= 0) {
       if (bond.maskState === 'hidden') {
-        whoDesc = '一个叫「' + subP.name + '」的陌生人（你目前不知道这是' + masterP.name + '的小号）';
+        whoDesc = '一个叫「' + subP.name + '」的新网友（你目前不知道这是' + masterP.name + '的小号）';
       } else if (bond.maskState === 'suspect') {
         whoDesc = '一个叫「' + subP.name + '」的人（你隐约怀疑这是' + masterP.name + '的小号）';
       } else {
@@ -13700,8 +13720,9 @@ function buildCrossAccountPromptContext(friendObj, curPersona) {
       whoDesc = rLabel + '「' + subP.name + '」';
     }
 
-    var block = '▼ 近期你与' + whoDesc + '的对话记录：\n';
+    var block = '▼ 近期你在另一个聊天窗口与' + whoDesc + '的对话记录：\n';
     subHist.forEach(function(m){
+      if (m.role === 'system') return;
       var spk = m.role === 'user' ? subP.name : friendObj.name;
       var line = (m.content || '').replace(/\n+/g, ' ');
       if (line.length > 60) line = line.substring(0, 60) + '…';
@@ -13850,7 +13871,9 @@ function renderCrossAcctSearchResults(kw) {
     var bond = getCrossBondConfig(curP.id, f.id);
     var bondBadge = '';
     if (bond && curP.scope !== 'default') {
-      if (bond.linkMode === 'unrelated' || normalizeRoleLabel(bond.roleType) === '与主号无关') {
+      if (bond.lastRejectReason && !alreadyInCur) {
+        bondBadge = '<span class="spot-tag-mini" style="background:rgba(225,29,72,0.1);color:#e11d48">曾被拒 · 可重申</span>';
+      } else if (bond.linkMode === 'unrelated' || normalizeRoleLabel(bond.roleType) === '与主号无关') {
         bondBadge = '<span class="spot-tag-mini">平行世界 · 纯换人设</span>';
       } else {
         var rDisp = normalizeRoleLabel(bond.roleType);
@@ -13891,16 +13914,18 @@ function renderCrossAcctSearchResults(kw) {
   listEl.innerHTML = html;
 }
 
-/* ===== 方案1：微信原生两步走（新增：与主号无关模式 / 主号默认30轮上下文 / 小号互通给主号开关） ===== */
+/* ===== 方案1：微信原生两步走 + AI 真实审核好友申请（通过发开场白 / 小概率带理由拒绝 / 重新申请记住前次拒绝） ===== */
 var _encTargetFriendId = null;
-var _encLinkMode = 'linked'; // 'linked' (与主号有关联) | 'unrelated' (与主号无关·纯换人设玩)
+var _encLinkMode = 'linked';
 var _encRoleType = '本人小号';
 var _encMaskState = 'hidden';
-var _encMasterCtxRounds = 30; // 默认30轮主号上下文
-var _encSyncToMaster = true;  // 默认开启小号记录互通给主号
+var _encMasterCtxRounds = 30;
+var _encSyncToMaster = true;
+var _encApplyingBusy = false;
 
 function openEncounterApplySheet(friendId) {
   _encTargetFriendId = friendId;
+  _encApplyingBusy = false;
   var f = getFriends().find(function(x){ return x.id === friendId; });
   if (!f) return;
 
@@ -13927,6 +13952,9 @@ function openEncounterApplySheet(friendId) {
     _encSyncToMaster = true;
   }
 
+  var rejectList = (existingBond && existingBond.rejectHistory) ? existingBond.rejectHistory : [];
+  var lastReject = rejectList.length > 0 ? rejectList[rejectList.length - 1] : null;
+
   var old = document.getElementById('encApplyOverlay');
   if (old) old.remove();
 
@@ -13951,7 +13979,7 @@ function openEncounterApplySheet(friendId) {
 
   var signalCode = makeFriendSignalCode(f);
   var bioPreview = f.bio ? (f.bio.length > 48 ? f.bio.substring(0, 48) + '…' : f.bio) : '暂无签名';
-  var defaultGreet = '我是' + (curP.nickname || curP.name) + '，加个好友。';
+  var defaultGreet = lastReject ? ('我是' + (curP.nickname || curP.name) + '，这次真的有事找你，通过一下吧。') : ('我是' + (curP.nickname || curP.name) + '，加个好友。');
 
   var chipsHtml = '';
   ['本人小号', '主号的闺蜜', '前任', '暗恋者', '死对头', '邻居', '初识朋友'].forEach(function(r) {
@@ -13959,6 +13987,21 @@ function openEncounterApplySheet(friendId) {
   });
 
   var curModeSummary = (_encLinkMode === 'unrelated') ? '与主号无关 · 纯换人设' : _encRoleType;
+
+  // 如果之前被拒绝过，在资料页和申请页顶部展示真实被拒横幅与历史
+  var rejectBannerHtml = '';
+  if (!alreadyAdded && lastReject) {
+    rejectBannerHtml =
+      '<div id="wxRejectAlertBox" style="background:rgba(225,29,72,0.07);border:1px solid rgba(225,29,72,0.2);border-radius:12px;padding:12px 14px;margin-bottom:14px">' +
+        '<div style="font-size:12px;font-weight:800;color:#e11d48;display:flex;justify-content:space-between">' +
+          '<span>对方拒绝了你的添加请求（已拒 ' + rejectList.length + ' 次）</span>' +
+        '</div>' +
+        '<div style="font-size:13px;color:var(--c1);margin-top:6px;line-height:1.5;font-weight:600">「' + escapeHTML(lastReject.reason) + '」</div>' +
+        '<div style="font-size:10.5px;color:var(--c3);margin-top:4px">你上次写的附言：' + escapeHTML(lastReject.greet) + '（修改附言可重新申请，对方记得之前的拒绝）</div>' +
+      '</div>';
+  } else {
+    rejectBannerHtml = '<div id="wxRejectAlertBox" style="display:none"></div>';
+  }
 
   var ov = document.createElement('div');
   ov.id = 'encApplyOverlay';
@@ -13999,6 +14042,13 @@ function openEncounterApplySheet(friendId) {
         '</div>' +
       '</div>' +
 
+      (!alreadyAdded && lastReject ? (
+        '<div style="margin:12px 16px 4px;padding:12px 14px;background:rgba(225,29,72,0.06);border:1px solid rgba(225,29,72,0.18);border-radius:12px">' +
+          '<div style="font-size:11px;font-weight:700;color:#e11d48">上次好友申请未通过</div>' +
+          '<div style="font-size:12.5px;color:var(--c1);margin-top:4px">' + escapeHTML(f.name) + ' 回复：「' + escapeHTML(lastReject.reason) + '」</div>' +
+        '</div>'
+      ) : '') +
+
       '<div class="wx-action-group">' +
         (alreadyAdded ? (
           '<div class="wx-main-btn" onclick="closeWxFlowOverlay();closeCrossAcctSearchModal();openChatPage(\'' + f.id + '\')">' +
@@ -14009,7 +14059,7 @@ function openEncounterApplySheet(friendId) {
           '</div>'
         ) : (
           '<div class="wx-main-btn" onclick="document.getElementById(\'wxStep2Page\').classList.add(\'show\')">' +
-            '<span>添加到通讯录</span>' +
+            '<span>' + (lastReject ? '重新申请添加朋友' : '添加到通讯录') + '</span>' +
           '</div>'
         )) +
       '</div>' +
@@ -14018,14 +14068,16 @@ function openEncounterApplySheet(friendId) {
     // 第二步：申请添加朋友 & 跨号上下文配置页
     '<div class="wx-subpage step2" id="wxStep2Page">' +
       '<div class="wx-form-nav">' +
-        '<span style="font-size:15px;color:var(--c1);cursor:pointer" onclick="document.getElementById(\'wxStep2Page\').classList.remove(\'show\')">取消</span>' +
+        '<span style="font-size:15px;color:var(--c1);cursor:pointer" onclick="if(!_encApplyingBusy)document.getElementById(\'wxStep2Page\').classList.remove(\'show\')">取消</span>' +
         '<span class="wx-form-title">' + (alreadyAdded ? '关系与上下文设定' : '申请添加朋友') + '</span>' +
-        '<button class="wx-send-btn" onclick="confirmEncounterApply()">' + (alreadyAdded ? '保存' : '发送') + '</button>' +
+        '<button class="wx-send-btn" id="wxSendApplyBtn" onclick="confirmEncounterApply()">' + (alreadyAdded ? '保存' : (lastReject ? '再次发送' : '发送')) + '</button>' +
       '</div>' +
 
       '<div class="wx-form-body">' +
+        rejectBannerHtml +
+
         (alreadyAdded ? '' : (
-          '<div class="wx-sec-label"><span>发送添加朋友申请</span></div>' +
+          '<div class="wx-sec-label"><span>发送添加朋友申请（AI将根据附言决定通过或小概率拒绝）</span></div>' +
           '<div class="wx-input-card">' +
             '<textarea class="wx-textarea" id="encGreetInput" placeholder="写一句打招呼的话…">' + escapeHTML(defaultGreet) + '</textarea>' +
           '</div>'
@@ -14035,7 +14087,7 @@ function openEncounterApplySheet(friendId) {
         '<div class="scope-pill-group" style="margin-bottom:4px">' +
           '<div class="scope-pill-opt' + (_encLinkMode==='linked'?' on':'') + '" id="wxModeLinkedBtn" onclick="setWxLinkMode(\'linked\')">' +
             '<div class="scope-pill-title">与主号有关联</div>' +
-            '<div class="scope-pill-desc">大小号/闺蜜/前任，共享主号背景</div>' +
+            '<div class="scope-pill-desc">大小号/闺蜜/前任，AI后台知晓主号背景</div>' +
           '</div>' +
           '<div class="scope-pill-opt' + (_encLinkMode==='unrelated'?' on':'') + '" id="wxModeUnrelatedBtn" onclick="setWxLinkMode(\'unrelated\')">' +
             '<div class="scope-pill-title">与主号无关</div>' +
@@ -14049,7 +14101,6 @@ function openEncounterApplySheet(friendId) {
           '<div class="wx-quick-chips" id="wxQuickRoleBox">' + chipsHtml + '</div>' +
         '</div>' +
 
-        // 仅在「与主号有关联」模式下显示的：知情状态 + 主号30轮上下文 + 小号同步给主号开关
         '<div id="wxLinkedExtraArea" style="display:' + (_encLinkMode==='linked'?'block':'none') + '">' +
           '<div class="wx-sec-label"><span>针对「' + escapeHTML(masterP.nickname || masterP.name) + '」的知情状态</span></div>' +
           '<div class="wx-radio-card" id="wxMaskRadioCard">' +
@@ -14067,12 +14118,12 @@ function openEncounterApplySheet(friendId) {
             '</div>' +
           '</div>' +
 
-          '<div class="wx-sec-label"><span>跨账号上下文互通设置</span></div>' +
+          '<div class="wx-sec-label"><span>跨账号上下文互通设置（仅后台给AI看，聊天框完全独立）</span></div>' +
           '<div class="wx-input-card">' +
             '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">' +
               '<div>' +
                 '<div style="font-size:13.5px;font-weight:600;color:var(--c1)">携带主号上下文轮数</div>' +
-                '<div style="font-size:11px;color:var(--c3);margin-top:2px">让TA记得近期与主号聊过的事（默认30轮）</div>' +
+                '<div style="font-size:11px;color:var(--c3);margin-top:2px">让TA在后台记得近期与主号聊过的事（默认30轮）</div>' +
               '</div>' +
               '<span style="font-size:15px;font-weight:800;color:var(--c1)" id="wxMasterRoundsVal">' + _encMasterCtxRounds + ' 轮</span>' +
             '</div>' +
@@ -14129,6 +14180,7 @@ function toggleWxSyncToMaster(el) {
 }
 
 function closeWxFlowOverlay() {
+  if (_encApplyingBusy) return;
   var ov = document.getElementById('encApplyOverlay');
   if (!ov) return;
   ov.classList.remove('show');
@@ -14156,50 +14208,227 @@ function selectEncMask(mask, el) {
   });
 }
 
-function confirmEncounterApply() {
-  if (!_encTargetFriendId) return;
+// ★★★ 提交好友申请：若尚未添加，则由 AI 自主审核（通过并发开场白 / 小概率给理由拒绝） ★★★
+async function confirmEncounterApply() {
+  if (!_encTargetFriendId || _encApplyingBusy) return;
+  var fid = _encTargetFriendId;
+  var f = getFriends().find(function(x){ return x.id === fid; });
+  if (!f) return;
+
   var curP = getCurrentAccountPersona();
+  var curVisibleIds = getFriendsForPersonaObj(curP).map(function(x){ return x.id; });
+  var alreadyAdded = curVisibleIds.indexOf(fid) >= 0;
+
   var roleInp = document.getElementById('wxRoleFreeInput');
   var rawInputRole = roleInp ? roleInp.value.trim() : '';
   var finalRole = rawInputRole || (_encLinkMode === 'unrelated' ? '与主号无关' : _encRoleType);
 
-  var greetEl = document.getElementById('encGreetInput');
-  var greetText = greetEl ? greetEl.value.trim() : '';
+  var oldBond = getCrossBondConfig(curP.id, fid) || {};
+  var rejectHistory = Array.isArray(oldBond.rejectHistory) ? oldBond.rejectHistory.slice() : [];
 
-  setCrossBondConfig(curP.id, _encTargetFriendId, {
+  var newBondCfg = {
     linkMode: _encLinkMode,
     roleType: finalRole,
     maskState: _encMaskState,
     masterCtxRounds: _encMasterCtxRounds,
     syncToMaster: _encSyncToMaster,
-    createdAt: Date.now()
-  });
+    rejectHistory: rejectHistory,
+    lastRejectReason: oldBond.lastRejectReason || '',
+    createdAt: oldBond.createdAt || Date.now()
+  };
+
+  // 如果已经是当前账号的好友，只保存关系与上下文设定
+  if (alreadyAdded) {
+    setCrossBondConfig(curP.id, fid, newBondCfg);
+    showToast('关系与上下文设定已保存', 'ok');
+    closeWxFlowOverlay();
+    renderFriendList();
+    return;
+  }
+
+  var greetEl = document.getElementById('encGreetInput');
+  var greetText = (greetEl && greetEl.value.trim()) ? greetEl.value.trim() : ('我是' + (curP.nickname || curP.name) + '，加个好友。');
+
+  var config = window.getAPIConfig();
+  // 如果还没配 API，直接保底通过
+  if (!config.base || !config.key || !config.model) {
+    finalizeAcceptFriend(curP, f, newBondCfg, greetText, ['你好，通过了。'], '');
+    return;
+  }
+
+  _encApplyingBusy = true;
+  var sendBtn = document.getElementById('wxSendApplyBtn');
+  if (sendBtn) {
+    sendBtn.disabled = true;
+    sendBtn.textContent = '等待验证…';
+  }
+
+  try {
+    var personas = getUserPersonas();
+    var masterP = personas.find(function(p){ return p.scope === 'default'; }) || personas[0];
+
+    var sys = '你是「' + f.name + '」。现在收到了一条新的手机好友添加申请，请你根据自己的人设性格决定【通过并发送第一句开场白】还是【小概率拒绝并给出理由】。\n';
+    if (f.tags && f.tags.length) sys += '你的性格：' + f.tags.join('、') + '。\n';
+    if (f.bio) sys += '你的设定：' + f.bio + '\n';
+
+    sys += '\n【申请人信息】\n';
+    sys += '申请人网名：「' + (curP.nickname || curP.name) + '」（真名/ID：' + curP.name + '）\n';
+    if (curP.signature) sys += '申请人个性签名：「' + curP.signature + '」\n';
+    if (curP.bio) sys += '申请人设定：' + curP.bio + '\n';
+    sys += '对方发来的验证附言：「' + greetText + '」\n';
+
+    // 注入世界线与身份背景
+    setCrossBondConfig(curP.id, fid, newBondCfg);
+    var crossPrompt = buildCrossAccountPromptContext(f, curP);
+    if (crossPrompt) sys += '\n' + crossPrompt + '\n';
+
+    if (rejectHistory.length > 0) {
+      sys += '\n【重要！你之前已经拒绝过此人 ' + rejectHistory.length + ' 次】\n';
+      rejectHistory.forEach(function(rh, i){
+        sys += '第' + (i + 1) + '次对方附言：「' + rh.greet + '」 → 你当时的拒绝理由：「' + rh.reason + '」\n';
+      });
+      sys += '现在对方第 ' + (rejectHistory.length + 1) + ' 次重新向你发送申请！如果对方这次态度诚恳、说出了让你在意的话或解释了缘由，请大概率通过并在开场白里提起刚才拒绝TA的事；如果依然莫名其妙，也可以继续拒绝。\n';
+    }
+
+    sys += '\n【审核规则与输出JSON格式】\n';
+    sys += '1. 通常情况下（约80%~85%概率）你会通过申请，尤其是对方提起你熟悉的人、理由合理、或者勾起了你的好奇心；但如果你的性格极其冷漠警惕，且对方附言太敷衍可疑，你有15%~20%的小概率拒绝申请。\n';
+    sys += '2. 如果【通过(accepted: true)】：请在 msgs 数组里写出你通过好友后主动发给对方的开场白（1~3条短句，像真人微信刚加上好友的语气，绝对不要加*动作*描写）。\n';
+    sys += '3. 如果【拒绝(accepted: false)】：请在 rejectReason 里写出一句符合你性格的简短拒绝回复（10~35字，会直接显示在对方的验证退回栏里）。\n';
+    sys += '4. 只输出纯 JSON，格式如下：\n';
+    sys += '通过示例：{"accepted":true,"msgs":["通过了","说吧，找我什么事？"],"voice":"倒要看看这人想说什么"}\n';
+    sys += '拒绝示例：{"accepted":false,"rejectReason":"不加陌生人，有事说清楚来意。","voice":"来路不明"}';
+
+    var url = config.base + (config.base.includes('/v1') ? '/chat/completions' : '/v1/chat/completions');
+    var res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + config.key },
+      body: JSON.stringify({
+        model: config.model,
+        messages: [
+          { role: 'system', content: sys },
+          { role: 'user', content: '申请人「' + (curP.nickname || curP.name) + '」发来好友验证请求：「' + greetText + '」。请输出你的审核结果JSON。' }
+        ],
+        temperature: config.temperature
+      })
+    });
+
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    var json = await res.json();
+    var raw = (json.choices && json.choices[0] && json.choices[0].message) ? (json.choices[0].message.content || '').trim() : '';
+
+    var parsed = null;
+    try {
+      var cleanJson = raw.replace(/```(?:json)?\s*([\s\S]*?)```/, '$1').trim();
+      var match = cleanJson.match(/\{[\s\S]*\}/);
+      parsed = JSON.parse(match ? match[0] : cleanJson);
+    } catch(e) {
+      parsed = { accepted: true, msgs: [raw || '你好，通过了。'], voice: '' };
+    }
+
+    _encApplyingBusy = false;
+
+    // ★ 分支 A：AI 拒绝了本次好友申请
+    if (parsed && parsed.accepted === false) {
+      var reasonText = (parsed.rejectReason || (parsed.msgs && parsed.msgs[0]) || '对方觉得理由不充分，暂未通过你的请求').trim();
+      newBondCfg.rejectHistory.push({
+        greet: greetText,
+        reason: reasonText,
+        time: getNowTime(),
+        ts: Date.now()
+      });
+      newBondCfg.lastRejectReason = reasonText;
+      setCrossBondConfig(curP.id, fid, newBondCfg);
+
+      var alertBox = document.getElementById('wxRejectAlertBox');
+      if (alertBox) {
+        alertBox.style.display = 'block';
+        alertBox.style.cssText = 'background:rgba(225,29,72,0.07);border:1px solid rgba(225,29,72,0.2);border-radius:12px;padding:12px 14px;margin-bottom:14px';
+        alertBox.innerHTML =
+          '<div style="font-size:12px;font-weight:800;color:#e11d48">对方拒绝了你的添加请求（第 ' + newBondCfg.rejectHistory.length + ' 次被拒）</div>' +
+          '<div style="font-size:13.5px;color:var(--c1);margin-top:6px;line-height:1.5;font-weight:700">' + escapeHTML(f.name) + '：「' + escapeHTML(reasonText) + '」</div>' +
+          '<div style="font-size:10.5px;color:var(--c3);margin-top:5px">你可以修改下方申请附言后点击右上角「再次发送」，TA会记得这次拒绝</div>';
+      }
+      if (sendBtn) {
+        sendBtn.disabled = false;
+        sendBtn.textContent = '再次发送';
+      }
+      showToast(f.name + ' 拒绝了好友申请', 'err');
+      var searchInp = document.getElementById('crossSearchInput');
+      if (searchInp) renderCrossAcctSearchResults(searchInp.value);
+      return;
+    }
+
+    // ★ 分支 B：AI 通过了好友申请，并主动发来开场白
+    var openMsgs = (parsed && Array.isArray(parsed.msgs) && parsed.msgs.length > 0) ? parsed.msgs : ['通过了，找我什么事？'];
+    var openVoice = (parsed && parsed.voice) ? parsed.voice : '';
+    finalizeAcceptFriend(curP, f, newBondCfg, greetText, openMsgs, openVoice);
+
+  } catch(err) {
+    _encApplyingBusy = false;
+    if (sendBtn) {
+      sendBtn.disabled = false;
+      sendBtn.textContent = '发送';
+    }
+    showToast('验证请求异常: ' + err.message, 'err');
+  }
+}
+
+// 审核通过后：创建全新的独立聊天框 + 写入打招呼与AI开场白 + 打开聊天页
+function finalizeAcceptFriend(curP, f, bondCfg, greetText, aiOpenMsgs, aiVoice) {
+  bondCfg.lastRejectReason = '';
+  setCrossBondConfig(curP.id, f.id, bondCfg);
 
   var list = getUserPersonas();
   var target = list.find(function(x){ return x.id === curP.id; });
   if (target) {
     if (!target.lockedFriendIds) target.lockedFriendIds = [];
-    if (target.lockedFriendIds.indexOf(_encTargetFriendId) < 0) {
-      target.lockedFriendIds.push(_encTargetFriendId);
+    if (target.lockedFriendIds.indexOf(f.id) < 0) {
+      target.lockedFriendIds.push(f.id);
       localStorage.setItem('userPersonas', JSON.stringify(list));
     }
   }
 
-  var fid = _encTargetFriendId;
-  _encTargetFriendId = null;
-
+  var time = getNowTime();
+  var todayStr = getTodayStr();
+  // 在当前小号的独立存储空间里初始化全新对话（绝不混入主号聊天记录）
+  var newHist = [];
   if (greetText) {
-    var time = getNowTime();
-    var hist = getChatHist(fid);
-    hist.push({ role: 'user', content: greetText, time: time, date: getTodayStr(), ts: Date.now() });
-    setChatHist(fid, hist);
-    updateFriendLastMsg(greetText, time, fid);
+    newHist.push({ role: 'user', content: greetText, time: time, date: todayStr, ts: Date.now() - 2000 });
   }
+  newHist.push({
+    role: 'system',
+    content: '对方已通过你的朋友验证请求，现在可以开始聊天了',
+    time: time,
+    date: todayStr,
+    ts: Date.now() - 1000
+  });
 
+  var lastMsgStr = greetText;
+  aiOpenMsgs.forEach(function(mText, idx) {
+    var clean = String(mText || '').trim();
+    if (!clean) return;
+    newHist.push({
+      role: 'assistant',
+      content: clean,
+      time: time,
+      date: todayStr,
+      ts: Date.now() + idx * 100,
+      innerVoice: (idx === aiOpenMsgs.length - 1) ? (aiVoice || '') : ''
+    });
+    lastMsgStr = clean;
+  });
+
+  setChatHist(f.id, newHist);
+  updateFriendLastMsg(lastMsgStr, time, f.id);
+  playMsgTone();
+
+  _encTargetFriendId = null;
+  _encApplyingBusy = false;
   closeWxFlowOverlay();
   renderFriendList();
   closeCrossAcctSearchModal();
-  setTimeout(function(){ openChatPage(fid); }, 240);
+  showToast(f.name + ' 已通过你的好友申请', 'ok');
+  setTimeout(function(){ openChatPage(f.id); }, 240);
 }
 
 /* ===== 「另一面」双号对照镜 ===== */
@@ -22922,36 +23151,58 @@ async function aiAutoDescribeGalleryImg() {
 
 /* ===== 聊天分支系统 ===== */
 
-// 获取好友的所有分支
+// ★ 获取当前账号专属的隔离存储 Key（主号用原 friendId，小号用 friendId__acct_小号ID，彻底杜绝串记录）
+function getAccountScopedFriendKey(friendId) {
+  if (!friendId) return friendId;
+  if (typeof isPersonaAccountMode === 'function' && !isPersonaAccountMode()) return friendId;
+  var curP = (typeof getCurrentAccountPersona === 'function') ? getCurrentAccountPersona() : null;
+  if (!curP || curP.scope === 'default' || curP.id === 'p_default') {
+    return friendId;
+  }
+  return friendId + '__acct_' + curP.id;
+}
+
+// 获取好友在当前账号下的所有分支
 function getBranches(friendId){
-  return JSON.parse(localStorage.getItem('branches_' + friendId) || '[]');
+  var sk = getAccountScopedFriendKey(friendId);
+  return JSON.parse(localStorage.getItem('branches_' + sk) || '[]');
 }
 function setBranches(friendId, list){
-  localStorage.setItem('branches_' + friendId, JSON.stringify(list));
+  var sk = getAccountScopedFriendKey(friendId);
+  localStorage.setItem('branches_' + sk, JSON.stringify(list));
 }
 
-// 获取当前活跃分支ID
+// 获取当前账号下的活跃分支ID
 function getActiveBranchId(friendId){
-  return localStorage.getItem('activeBranch_' + friendId) || 'main';
+  var sk = getAccountScopedFriendKey(friendId);
+  return localStorage.getItem('activeBranch_' + sk) || 'main';
 }
 function setActiveBranchId(friendId, branchId){
-  localStorage.setItem('activeBranch_' + friendId, branchId);
+  var sk = getAccountScopedFriendKey(friendId);
+  localStorage.setItem('activeBranch_' + sk, branchId);
 }
 
-// 获取分支的聊天记录（覆盖原来的 getChatHist / setChatHist 逻辑）
+// 获取当前账号+当前分支的独立聊天记录
 function getBranchHist(friendId, branchId){
-  if(!branchId || branchId === 'main') return JSON.parse(localStorage.getItem('chat_' + friendId) || '[]');
-  return JSON.parse(localStorage.getItem('chat_' + friendId + '_b_' + branchId) || '[]');
+  var sk = getAccountScopedFriendKey(friendId);
+  var key = (!branchId || branchId === 'main') ? ('chat_' + sk) : ('chat_' + sk + '_b_' + branchId);
+  try {
+    var arr = JSON.parse(localStorage.getItem(key) || '[]');
+    return Array.isArray(arr) ? arr : [];
+  } catch(e) {
+    return [];
+  }
 }
 function setBranchHist(friendId, branchId, hist){
+  var sk = getAccountScopedFriendKey(friendId);
   if(!branchId || branchId === 'main'){
-    localStorage.setItem('chat_' + friendId, JSON.stringify(hist));
+    localStorage.setItem('chat_' + sk, JSON.stringify(hist));
   } else {
-    localStorage.setItem('chat_' + friendId + '_b_' + branchId, JSON.stringify(hist));
+    localStorage.setItem('chat_' + sk + '_b_' + branchId, JSON.stringify(hist));
   }
 }
 
-// ★ 重写 getChatHist / setChatHist 让它们自动走分支
+// ★ 重写 getChatHist / setChatHist 让它们同时遵守「账号隔离」+「分支隔离」
 var _origGetChatHist = getChatHist;
 var _origSetChatHist = setChatHist;
 
