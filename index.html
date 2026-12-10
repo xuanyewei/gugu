@@ -5771,6 +5771,7 @@ body #chatPage .ct-bubble[data-voice] .ct-voice:not(.open) .ct-voice-text{
 .wx-name { font-size: 21px; font-weight: 800; color: var(--c1); display: flex; align-items: center; gap: 8px; }
 .wx-sub { font-size: 12px; color: var(--c3); margin-top: 5px; line-height: 1.45; }
 .wx-tags { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+.wx-cell-val .wx-tag { font-size: 11.5px; padding: 3px 9px; border-radius: 6px; }
 .wx-tag {
   font-size: 10px; font-weight: 600; padding: 2px 8px;
   background: var(--c7); color: var(--c2); border-radius: 4px;
@@ -10968,13 +10969,13 @@ if(memoryItems.length > 0 && activeFriendId){
         var h=getChatHist(activeFriendId);
         var voiceForThisMsg = (i === parsedMsgs.length - 1) ? innerVoice : '';
         h.push({role:'assistant',content:cleanText,time:time,date:getTodayStr(),ts:Date.now(),innerVoice: voiceForThisMsg, quote: finalQuote});
-        setChatHist(activeFriendId,h);
+        try{ setChatHist(activeFriendId,h); }catch(e){ console.error('[保存回复失败]', e); }
         if(_swapAcct){
           if(_nowAcct === null) localStorage.removeItem('activePersonaId');
           else localStorage.setItem('activePersonaId', _nowAcct);
         }
         
-        var stillInChat = chatFriend && chatFriend.id === activeFriendId && document.getElementById('chatPage').classList.contains('show');
+        var stillInChat = chatFriend && chatFriend.id === activeFriendId && localStorage.getItem('activePersonaId') === _replyAcct && document.getElementById('chatPage').classList.contains('show');
         
         playMsgTone(); 
 
@@ -10992,14 +10993,14 @@ if(memoryItems.length > 0 && activeFriendId){
         }
         
 if(i===parsedMsgs.length-1){
-  updateFriendLastMsg(cleanText,time,activeFriendId);
+  withAcct(_replyAcct, function(){ updateFriendLastMsg(cleanText,time,activeFriendId); });
   delete chatBusyMap[activeFriendId];          
   // ★ 只有当前还在看着这个好友，才解除按钮禁用
   if(chatFriend && chatFriend.id === activeFriendId) {
     document.getElementById('ctInvoke').classList.remove('loading');
   }
-  checkAutoSummarize(activeFriendId);
-  vcMaybeIncomingCall(activeFriendId);
+  if(localStorage.getItem('activePersonaId') === _replyAcct) checkAutoSummarize(activeFriendId);
+  if(localStorage.getItem('activePersonaId') === _replyAcct) vcMaybeIncomingCall(activeFriendId);
 }
       },delay);
     });
@@ -11016,7 +11017,7 @@ if(_devRawHistory.length > 20) _devRawHistory.shift();
   }
     
     // ★ 在聊天界面显示气泡错误，不在时弹toast
-    var stillInChat = chatFriend && chatFriend.id === activeFriendId && document.getElementById('chatPage').classList.contains('show');
+    var stillInChat = chatFriend && chatFriend.id === activeFriendId && localStorage.getItem('activePersonaId') === _replyAcct && document.getElementById('chatPage').classList.contains('show');
     if(stillInChat){
       showChatError('发送失败: '+err.message+'  (点击重试)');
     }
@@ -11393,13 +11394,31 @@ function editCurrentFriend(){
   if(chatFriendIdx>=0) editFriend(chatFriendIdx);
 }
 
+window.withAcct = function(acctId, fn){
+  var prev = localStorage.getItem('activePersonaId');
+  if(prev === acctId) return fn();
+  if(acctId === null) localStorage.removeItem('activePersonaId');
+  else localStorage.setItem('activePersonaId', acctId);
+  try { return fn(); }
+  finally {
+    if(prev === null) localStorage.removeItem('activePersonaId');
+    else localStorage.setItem('activePersonaId', prev);
+  }
+};
+window.clearAcctSumAndMem = function(friendId){
+  setChatSummaries(friendId, []);
+  var sk = getAccountScopedFriendKey(friendId);
+  var mems = JSON.parse(localStorage.getItem('aiMemories') || '[]');
+  mems = mems.filter(function(m){ return (m.scopedKey || m.friendId) !== sk; });
+  localStorage.setItem('aiMemories', JSON.stringify(mems));
+};
 function clearChatHistory(){
   toggleCtMenu();
   if(!chatFriend)return;
   var curP = getCurrentAccountPersona();
   var acctLabel = (isPersonaAccountMode() && curP) ? ('当前账号「' + (curP.nickname || curP.name) + '」与 ') : '与 ';
   if(!confirm('确认清空' + acctLabel + chatFriend.name + ' 的聊天记录、记忆和总结？'))return;
-  setChatHist(chatFriend.id,[]);
+  setChatHist(chatFriend.id,[]); clearAcctSumAndMem(chatFriend.id);
   var sk = getAccountScopedFriendKey(chatFriend.id);
   var meta = getAccountMetaMap();
   delete meta[sk];
@@ -12253,7 +12272,7 @@ function frCtxClear(friendId){
   var curP = getCurrentAccountPersona();
   var acctLabel = (isPersonaAccountMode() && curP) ? ('当前账号「' + (curP.nickname || curP.name) + '」与 ') : '与 ';
   if(!confirm('确认清空' + acctLabel + f.name + ' 的聊天记录、记忆和总结？')) return;
-  setChatHist(friendId, []);
+  setChatHist(friendId, []); clearAcctSumAndMem(friendId);
   var sk = getAccountScopedFriendKey(friendId);
   var meta = getAccountMetaMap();
   delete meta[sk];
@@ -12413,10 +12432,11 @@ function previewFriendAv(e){
   e.target.value='';
 }
 
+setTimeout(function(){ try{ var l = getFriends(), ch = false; l.forEach(function(f){ if(Array.isArray(f.tags)){ var c = f.tags.filter(function(x){ return x && x !== 'null'; }); if(c.length !== f.tags.length){ f.tags = c; ch = true; } } }); if(ch) setFriends(l); }catch(e){} }, 800);
 function getSelectedTags(){
   var tags=[];
-  document.querySelectorAll('.add-f-tag.on').forEach(function(t){
-    tags.push(t.getAttribute('data-tag'));
+  document.querySelectorAll('#tagRow .add-f-tag.on').forEach(function(t){
+    var v = t.getAttribute('data-tag'); if(v && v !== 'null' && tags.indexOf(v) < 0) tags.push(v);
   });
   return tags;
 }
@@ -12594,13 +12614,13 @@ document.querySelectorAll('#tagRow .add-f-tag[data-custom]').forEach(function(t)
   
   document.querySelectorAll('.add-f-tag').forEach(function(t){
     var tag=t.getAttribute('data-tag');
-    if(f.tags&&f.tags.indexOf(tag)>=0) t.classList.add('on');
+    if(!tag) return; if(f.tags&&f.tags.indexOf(tag)>=0) t.classList.add('on');
     else t.classList.remove('on');
   });
   
   // 补回自定义标签
 if(f.tags && f.tags.length){
-  f.tags.forEach(function(tag){
+  f.tags = f.tags.filter(function(x){ return x && x !== 'null'; }); f.tags.forEach(function(tag){
     var exists = document.querySelector('#tagRow .add-f-tag[data-tag="'+tag+'"]');
     if(!exists){
       var span = document.createElement('span');
@@ -13706,7 +13726,7 @@ function getHistForSpecificPersona(friendId, personaObj) {
 
 // 按「轮数」（1个user消息算1轮）截取最近 N 轮对话
 function sliceHistByRounds(histArray, maxRounds) {
-  var list = (histArray || []).filter(function(m){ return !m.rpMode; });
+  var list = (histArray || []).slice();
   if (!maxRounds || maxRounds <= 0) return list;
   var rCount = 0;
   var cutIdx = list.length;
@@ -13769,7 +13789,7 @@ function buildCrossAccountPromptContext(friendObj, curPersona) {
       masterHist.forEach(function(m){
         var who = m.role === 'user' ? masterP.name : friendObj.name;
         var txt = (m.content || '').replace(/\n+/g, ' ');
-        if (txt.length > 70) txt = txt.substring(0, 70) + '…';
+        var tLim = m.rpMode ? 160 : 70; if (txt.length > tLim) txt = txt.substring(0, tLim) + '…'; txt = (m.rpMode ? '[线下见面] ' : '[手机聊天] ') + txt;
         masterDigest += who + '：' + txt + '\n';
       });
     }
@@ -13844,7 +13864,7 @@ function buildCrossAccountPromptContext(friendObj, curPersona) {
       if (m.role === 'system') return;
       var spk = m.role === 'user' ? subP.name : friendObj.name;
       var line = (m.content || '').replace(/\n+/g, ' ');
-      if (line.length > 60) line = line.substring(0, 60) + '…';
+      var lLim = m.rpMode ? 160 : 60; if (line.length > lLim) line = line.substring(0, lLim) + '…'; line = (m.rpMode ? '[线下见面] ' : '[手机聊天] ') + line;
       block += spk + '：' + line + '\n';
     });
     subBlocks.push(block);
@@ -14093,7 +14113,7 @@ function openEncounterApplySheet(friendId) {
   var relBadge = f.relation ? ('<span style="font-size:11px;font-weight:600;padding:2px 8px;border-radius:6px;background:var(--c7);color:var(--c2)">' + escapeHTML(f.relation) + '</span>') : '';
   var tagsHtml = '';
   if (f.tags && f.tags.length) {
-    f.tags.forEach(function(t){ tagsHtml += '<span class="wx-tag">' + escapeHTML(t) + '</span>'; });
+    f.tags.forEach(function(t){ if(!t || t === 'null') return; tagsHtml += '<span class="wx-tag">' + escapeHTML(t) + '</span>'; });
   }
 
   var signalCode = makeFriendSignalCode(f);
@@ -14196,7 +14216,7 @@ function openEncounterApplySheet(friendId) {
         rejectBannerHtml +
 
         (alreadyAdded ? '' : (
-          '<div class="wx-sec-label"><span>发送添加朋友申请（AI将根据附言决定通过或小概率拒绝）</span></div>' +
+          '<div class="wx-sec-label"><span>发送添加朋友申请</span></div>' +
           '<div class="wx-input-card">' +
             '<textarea class="wx-textarea" id="encGreetInput" placeholder="写一句打招呼的话…">' + escapeHTML(defaultGreet) + '</textarea>' +
           '</div>'
@@ -14206,11 +14226,11 @@ function openEncounterApplySheet(friendId) {
         '<div class="scope-pill-group" style="margin-bottom:4px">' +
           '<div class="scope-pill-opt' + (_encLinkMode==='linked'?' on':'') + '" id="wxModeLinkedBtn" onclick="setWxLinkMode(\'linked\')">' +
             '<div class="scope-pill-title">与主号有关联</div>' +
-            '<div class="scope-pill-desc">大小号/闺蜜/前任，AI后台知晓主号背景</div>' +
+            '<div class="scope-pill-desc">大小号/闺蜜/前任</div>' +
           '</div>' +
           '<div class="scope-pill-opt' + (_encLinkMode==='unrelated'?' on':'') + '" id="wxModeUnrelatedBtn" onclick="setWxLinkMode(\'unrelated\')">' +
             '<div class="scope-pill-title">与主号无关</div>' +
-            '<div class="scope-pill-desc">纯换个人设玩，独立平行世界</div>' +
+            '<div class="scope-pill-desc">纯换个人设玩</div>' +
           '</div>' +
         '</div>' +
 
@@ -14237,7 +14257,7 @@ function openEncounterApplySheet(friendId) {
             '</div>' +
           '</div>' +
 
-          '<div class="wx-sec-label"><span>跨账号上下文互通设置（仅后台给AI看，聊天框完全独立）</span></div>' +
+          '<div class="wx-sec-label"><span>跨账号上下文互通设置</span></div>' +
           '<div class="wx-input-card">' +
             '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">' +
               '<div>' +
@@ -17035,6 +17055,8 @@ async function executeIOImport(){
                 if(p.bio) exists.bio = p.bio;
                 if(p.scope) exists.scope = p.scope;
                 if(p.lockedFriendId) exists.lockedFriendId = p.lockedFriendId;
+if(Array.isArray(p.lockedFriendIds)){ exists.lockedFriendIds = Array.from(new Set((exists.lockedFriendIds||[]).concat(p.lockedFriendIds))); }
+['nickname','avatarKey','acctLink','signature'].forEach(function(k){ if(p[k] !== undefined) exists[k] = p[k]; });
               }
             });
             localStorage.setItem('userPersonas', JSON.stringify(existingP));
@@ -20245,10 +20267,10 @@ function rpInvokeReply(){
   var sys = '你是「' + f.name + '」，正在和「' + myP.name + '」进行面对面的线下角色扮演。\n';
   if(f.tags && f.tags.length) sys += '你的性格：' + f.tags.join('、') + '。\n';
   if(f.bio) sys += f.bio + '\n';
-  if(f.relation) sys += '你和对方的关系：' + f.relation + '。\n';
+  var rpBond = (myP && myP.scope !== 'default') ? getCrossBondConfig(myP.id, f.id) : null; var rpRel = f.relation || ''; if((rpBond && rpBond.linkMode === 'unrelated') || (myP && myP.acctLink === '与主号无关')){ var rpCr = rpBond ? normalizeRoleLabel(rpBond.roleType) : ''; if(rpCr && rpCr !== '本人小号' && rpCr !== '与主号无关' && rpCr !== '平行陌路') rpRel = rpCr; } if(rpRel) sys += '你和对方的关系：' + rpRel + '。\n';
   sys += '\n对方（' + myP.name + '）';
   if(myP.bio) sys += '：' + myP.bio;
-  sys += '\n\n';
+  sys += '\n\n'; var rpCross = buildCrossAccountPromptContext(f, myP); if(rpCross) sys += rpCross + '\n\n';
   
 var rpWc = parseInt(localStorage.getItem('rpWordCount_' + f.id) || '0');
 
@@ -23397,7 +23419,7 @@ function renderBranchList(){
     var hist = getBranchHist(friendId, b.id);
     var msgCount = hist.length;
     var memCount = allMems.filter(function(m){
-      return m.friendId === friendId && (m.branchId || 'main') === b.id;
+      return (m.scopedKey || m.friendId) === getAccountScopedFriendKey(friendId) && (m.branchId || 'main') === b.id;
     }).length;
     var lastMsg = hist.length > 0 ? hist[hist.length - 1] : null;
     var lastPreview = '';
@@ -23656,12 +23678,12 @@ function deleteBranch(branchId){
     _currentRenderFrom = 0;
   }
   
-  localStorage.removeItem('chat_' + friendId + '_b_' + branchId);
+  localStorage.removeItem('chat_' + getAccountScopedFriendKey(friendId) + '_b_' + branchId);
   
   // 自动清理属于该分支的独立记忆
   var allMems = JSON.parse(localStorage.getItem('aiMemories') || '[]');
   allMems = allMems.filter(function(m){
-    return !(m.friendId === friendId && m.branchId === branchId);
+    return !((m.scopedKey || m.friendId) === getAccountScopedFriendKey(friendId) && m.branchId === branchId);
   });
   localStorage.setItem('aiMemories', JSON.stringify(allMems));
   
