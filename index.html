@@ -13718,10 +13718,14 @@ function getHistForSpecificPersona(friendId, personaObj) {
     ? friendId
     : (friendId + '__acct_' + personaObj.id);
   var activeBr = localStorage.getItem('activeBranch_' + sk) || 'main';
-  if (activeBr === 'main') {
-    return JSON.parse(localStorage.getItem('chat_' + sk) || '[]');
+  var key = (activeBr === 'main') ? ('chat_' + sk) : ('chat_' + sk + '_b_' + activeBr);
+  try {
+    var arr = JSON.parse(localStorage.getItem(key) || '[]');
+    return Array.isArray(arr) ? arr : [];
+  } catch(e) {
+    console.error('跨账号读取聊天记录失败:', key, e);
+    return [];
   }
-  return JSON.parse(localStorage.getItem('chat_' + sk + '_b_' + activeBr) || '[]');
 }
 
 // 按「轮数」（1个user消息算1轮）截取最近 N 轮对话
@@ -13781,14 +13785,16 @@ function buildCrossAccountPromptContext(friendObj, curPersona) {
     }
 
     // ★ 模式A：与主号有关联（仅在后台给AI阅读主号最近30轮消息，小号聊天框本身是全新独立的）
-    var masterRounds = (bond.masterCtxRounds !== undefined) ? parseInt(bond.masterCtxRounds) : 30;
+    var masterRounds = (bond.masterCtxRounds !== undefined) ? parseInt(bond.masterCtxRounds, 10) : 30;
+    if (isNaN(masterRounds)) masterRounds = 30;
     var masterHist = masterRounds > 0 ? sliceHistByRounds(getHistForSpecificPersona(friendObj.id, masterP), masterRounds) : [];
     var masterDigest = '';
     if (masterHist.length > 0) {
       masterDigest = '【你与「' + masterP.name + '」在主号那边的近期聊天背景（仅作你内心的背景记忆，当前你正在和「' + curPersona.name + '」的全新独立对话框里聊天）】\n';
       masterHist.forEach(function(m){
+        if (m.role === 'system') return;
         var who = m.role === 'user' ? masterP.name : friendObj.name;
-        var txt = (m.content || '').replace(/\n+/g, ' ');
+        var txt = (typeof m.content === 'string' ? m.content : '[非文本消息]').replace(/\n+/g, ' ');
         var tLim = m.rpMode ? 160 : 70; if (txt.length > tLim) txt = txt.substring(0, tLim) + '…'; txt = (m.rpMode ? '[线下见面] ' : '[手机聊天] ') + txt;
         masterDigest += who + '：' + txt + '\n';
       });
@@ -13842,7 +13848,9 @@ function buildCrossAccountPromptContext(friendObj, curPersona) {
     if (bond.linkMode === 'unrelated' || rLabel === '与主号无关') return;
     if (bond.syncToMaster === false) return;
 
-    var subRounds = (bond.masterCtxRounds !== undefined) ? parseInt(bond.masterCtxRounds) : 30;
+    var subRounds = (bond.masterCtxRounds !== undefined) ? parseInt(bond.masterCtxRounds, 10) : 30;
+    if (isNaN(subRounds)) subRounds = 30;
+    if (subRounds <= 0) return; // 设为 0 = 不读取（原来会把全部记录塞进来）
     var subHist = sliceHistByRounds(getHistForSpecificPersona(friendObj.id, subP), Math.min(subRounds, 30));
     if (subHist.length === 0) return;
 
@@ -13863,7 +13871,7 @@ function buildCrossAccountPromptContext(friendObj, curPersona) {
     subHist.forEach(function(m){
       if (m.role === 'system') return;
       var spk = m.role === 'user' ? subP.name : friendObj.name;
-      var line = (m.content || '').replace(/\n+/g, ' ');
+      var line = (typeof m.content === 'string' ? m.content : '[非文本消息]').replace(/\n+/g, ' ');
       var lLim = m.rpMode ? 160 : 60; if (line.length > lLim) line = line.substring(0, lLim) + '…'; line = (m.rpMode ? '[线下见面] ' : '[手机聊天] ') + line;
       block += spk + '：' + line + '\n';
     });
@@ -28285,5 +28293,628 @@ window.ghRestore = async function(){
   };
 })();
 </script>
+<!-- LOCAL_GROUP_START -->
+<script>
+/* ===== 本地多角色群聊 v2：世界书挂载 / 发言频率 / 群公告 / @成员 / 自动活跃 / 回复设置 / 长按消息 / 群聊记忆 ===== */
+(function(){
+var LG_KEY='localGroups';
+var _lgCur=null,_lgBusy={},_lgAutoT=null,_lgLongT=null,_lgLongFired=false,_lgMsgT=null,_lgLastAuto=0,_lgZ=0,_lgMId=null;
+var LG_ACT={};
+function lgGet(){try{return JSON.parse(localStorage.getItem(LG_KEY)||'[]')}catch(e){return []}}
+function lgSet(l){localStorage.setItem(LG_KEY,JSON.stringify(l))}
+function lgHist(id){try{return JSON.parse(localStorage.getItem('lgChat_'+id)||'[]')}catch(e){return []}}
+function lgSetHist(id,h){localStorage.setItem('lgChat_'+id,JSON.stringify(h))}
+function lgFind(id){return lgGet().find(function(g){return g.id===id})}
+function lgUpdate(id,fn){var l=lgGet();var g=l.find(function(x){return x.id===id});if(!g)return null;fn(g);lgSet(l);return g}
+function lgMembers(g){var fs=getFriends();return ((g&&g.memberIds)||[]).map(function(id){return fs.find(function(f){return f.id===id})}).filter(Boolean)}
+function lgEsc(s){return escapeHTML(String(s==null?'':s))}
+function lgAv(f){if(f&&f.avatarKey&&avatarCache[f.avatarKey])return '<img src="'+avatarCache[f.avatarKey]+'">';return '<span>'+lgEsc(f&&f.name?f.name.charAt(0):'?')+'</span>'}
+function lgMe(){try{return getActivePersona()||{}}catch(e){return {}}}
+function lgMyName(){var p=lgMe();return p.nickname||p.name||'我'}
+function lgTime(ts){var d=new Date(ts);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
+function lgToast(t,k){try{showToast(t,k||'ok')}catch(e){}}
+function lgName(f){return f?(f.remark||f.name):''}
+
+// 群设置默认值（存在 g.cfg 里，老群自动用默认）
+var LG_DEF={wbGlobal:true,wbInherit:true,wbGroup:[],wbMember:{},freq:{},notice:'',autoOn:false,autoMin:5,minMsgs:2,maxMsgs:8,maxLen:25,interact:true,memCount:40};
+var LG_FREQ_NAME=['禁言','潜水','偶尔','正常','活跃','话痨'];
+var LG_FREQ_P=[0,0.2,0.45,0.7,0.9,1];
+var LG_CNT=['','1条','1条','1-2条','1-3条','2-4条'];
+function lgCfg(g){var c={},s=(g&&g.cfg)||{};Object.keys(LG_DEF).forEach(function(k){c[k]=JSON.parse(JSON.stringify(s[k]!==undefined?s[k]:LG_DEF[k]))});return c}
+function lgSaveCfg(id,patch){return lgUpdate(id,function(g){g.cfg=g.cfg||{};Object.keys(patch).forEach(function(k){g.cfg[k]=patch[k]})})}
+function lgFreq(c,fid){var v=c.freq[fid];return v===undefined?3:+v}
+
+var LG_CSS=''+
+'#lgPage{display:none!important}'+
+'#lgPage.lg-open{display:flex!important;flex-direction:column;position:fixed;inset:0;z-index:556;background:#fff;transform:none!important;opacity:1!important;visibility:visible!important;pointer-events:auto!important}'+
+'#lgPage .ct-body{flex:1;overflow-y:auto;padding:12px 12px 20px}'+
+'.lg-row{display:flex;gap:8px;margin:10px 0;align-items:flex-start}'+
+'.lg-row.me{flex-direction:row-reverse}'+
+'.lg-av{width:36px;height:36px;border-radius:50%;background:#eee;flex-shrink:0;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:#999}'+
+'.lg-av img{width:100%;height:100%;object-fit:cover}'+
+'.lg-col{max-width:72%;display:flex;flex-direction:column}'+
+'.lg-row.me .lg-col{align-items:flex-end}'+
+'.lg-name{font-size:11px;color:#999;margin:0 4px 3px}'+
+'.lg-bub{background:#f2f2f2;color:#222;padding:8px 12px;border-radius:4px 14px 14px 14px;font-size:14px;line-height:1.5;word-break:break-word;white-space:pre-wrap;-webkit-user-select:none;user-select:none}'+
+'.lg-row.me .lg-bub{background:#262626;color:#fff;border-radius:14px 4px 14px 14px}'+
+'.lg-bub .lg-at{color:#1e6fd9;font-weight:600}'+
+'.lg-row.me .lg-bub .lg-at{color:#9cc8ff}'+
+'.lg-tip{text-align:center;font-size:11px;color:#bbb;margin:10px 0}'+
+'.lg-typing{font-size:12px;color:#aaa;padding:4px 14px}'+
+'.lg-notice{margin:6px 12px 0;padding:8px 12px;background:#fff8e1;color:#8a6d00;font-size:12px;border-radius:10px;line-height:1.5;white-space:pre-wrap;max-height:56px;overflow:hidden;cursor:pointer}'+
+'.lg-pick{max-height:42vh;overflow-y:auto;margin:6px 0 12px}'+
+'.lg-pick-item{display:flex;align-items:center;gap:10px;padding:8px 4px;border-bottom:1px solid #f0f0f0;cursor:pointer}'+
+'.lg-pick-item input{width:18px;height:18px;flex-shrink:0}'+
+'.lg-pick-item .lg-av{width:32px;height:32px}'+
+'.lg-sec{font-size:12px;font-weight:700;color:#999;margin:18px 0 6px;letter-spacing:1px}'+
+'.lg-mrow{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #f0f0f0}'+
+'.lg-mrow .lg-av{width:30px;height:30px}'+
+'.lg-mrow input[type=range]{flex:1;min-width:60px}'+
+'.lg-fv{font-size:11px;color:#666;width:30px;text-align:center}'+
+'.lg-mini{font-size:11px;padding:4px 8px;border:1px solid #ddd;border-radius:8px;background:#fff;color:#333;cursor:pointer;white-space:nowrap}'+
+'.lg-ck{display:flex;align-items:center;gap:8px;font-size:13px;padding:6px 0;cursor:pointer}'+
+'.lg-ck input{width:18px;height:18px;flex-shrink:0}'+
+'.lg-num{display:flex;align-items:center;gap:6px;font-size:13px;padding:4px 0;flex-wrap:wrap}'+
+'.lg-num input{width:56px;padding:4px 6px;border:1px solid #ddd;border-radius:6px;font-size:13px}'+
+'.lg-act{display:block;width:100%;padding:12px;border:none;background:none;font-size:15px;border-bottom:1px solid #f0f0f0;cursor:pointer;color:#222;text-align:center}'+
+'.lg-tag{font-size:10px;color:#999;margin-left:6px}'+
+'.msg-fr-avatar.lg-gav{display:grid!important;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:1px;background:#ddd!important;padding:1px}'+
+'.lg-gav>div{width:100%;height:100%;overflow:hidden;display:flex;align-items:center;justify-content:center;background:#f3f3f3;font-size:10px;color:#999}'+
+'.lg-gav img{width:100%;height:100%;object-fit:cover}'+
+'[data-theme="dark"] #lgPage.lg-open{background:#111}'+
+'[data-theme="dark"] .lg-bub{background:#262626;color:#ddd}'+
+'[data-theme="dark"] .lg-row.me .lg-bub{background:#eee;color:#111}'+
+'[data-theme="dark"] .lg-notice{background:#2a2414;color:#e0c060}'+
+'[data-theme="dark"] .lg-pick-item,[data-theme="dark"] .lg-mrow,[data-theme="dark"] .lg-act{border-color:#333;color:#ddd}'+
+'[data-theme="dark"] .lg-mini{background:#222;color:#ddd;border-color:#444}';
+
+function lgEnsurePage(){
+  if(document.getElementById('lgPage'))return;
+  var st=document.createElement('style');st.id='lgStyle';st.textContent=LG_CSS;document.head.appendChild(st);
+  var pg=document.createElement('div');pg.id='lgPage';pg.className='chat-page';
+  pg.innerHTML=
+    '<div class="ct-top"><div class="ct-back" data-lg="back"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></div>'+
+    '<div class="ct-user"><div class="ct-av" style="background:#333"><span style="color:#fff;font-size:14px">群</span></div><div class="ct-info"><div class="ct-name" id="lgName">群聊</div><div class="ct-status"><div class="ct-status-dot on"></div><span id="lgCount">0人</span></div></div></div>'+
+    '<div class="ct-more" data-lg="manage"><svg viewBox="0 0 24 24" style="stroke:none;width:16px;height:16px"><circle cx="12" cy="5" r="1.5" fill="#666"/><circle cx="12" cy="12" r="1.5" fill="#666"/><circle cx="12" cy="19" r="1.5" fill="#666"/></svg></div></div>'+
+    '<div class="lg-notice" id="lgNotice" data-lg="manage" style="display:none"></div>'+
+    '<div class="ct-body" id="lgBody"></div><div class="lg-typing" id="lgTyping" style="display:none"></div>'+
+    '<div class="ct-input-area"><div class="ct-input-row">'+
+    '<div class="ct-input-btn" data-lg="invoke" title="让大家说话"><svg viewBox="0 0 24 24" style="width:24px;height:24px;stroke:none;fill:#262626"><path d="M12 2L14.5 9L22 11.5L14.5 14L12 21L9.5 14L2 11.5L9.5 9L12 2Z"/></svg></div>'+
+    '<div class="ct-input-btn" data-lg="at" title="@成员"><span style="font-size:19px;font-weight:700;color:#262626">@</span></div>'+
+    '<div class="ct-input-wrap"><textarea class="ct-input-field" id="lgInput" rows="1" placeholder="发消息..."></textarea></div>'+
+    '<div class="ct-send" data-lg="send">发送</div></div></div>';
+  document.body.appendChild(pg);
+  var inp=pg.querySelector('#lgInput');
+  inp.addEventListener('input',function(){if(typeof ctAutoResize==='function')try{ctAutoResize(inp)}catch(e){}});
+  inp.addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();lgSend()}});
+  // 长按消息 → 菜单
+  var b=pg.querySelector('#lgBody');
+  b.addEventListener('contextmenu',function(e){var t=e.target.closest('[data-i]');if(t){e.preventDefault();lgMsgMenu(+t.getAttribute('data-i'))}});
+  b.addEventListener('touchstart',function(e){var t=e.target.closest('[data-i]');if(!t)return;clearTimeout(_lgMsgT);_lgMsgT=setTimeout(function(){_lgMsgT=null;if(navigator.vibrate)navigator.vibrate(20);lgMsgMenu(+t.getAttribute('data-i'))},500)},{passive:true});
+  ['touchend','touchmove','touchcancel'].forEach(function(ev){b.addEventListener(ev,function(){clearTimeout(_lgMsgT)},{passive:true})});
+}
+
+function lgModal(id,title,body){
+  var old=document.getElementById(id);if(old)old.remove();
+  var ov=document.createElement('div');ov.className='modal-overlay';ov.id=id;ov.style.zIndex=String(10000+(++_lgZ));
+  ov.addEventListener('click',function(e){if(e.target===ov)lgCloseModal(id)});
+  ov.innerHTML='<div class="modal-panel" style="max-height:88vh;overflow-y:auto"><div class="modal-bar"></div><div class="modal-title">'+title+' <button class="modal-close" data-lg="close" data-v="'+id+'">✕</button></div>'+body+'</div>';
+  document.body.appendChild(ov);
+  requestAnimationFrame(function(){ov.classList.add('show')});
+}
+window.lgCloseModal=function(id){var ov=document.getElementById(id);if(!ov)return;ov.classList.remove('show');setTimeout(function(){ov.remove()},300)};
+
+function lgPickList(sel){
+  var fs=getFriends();
+  if(!fs.length)return '<div class="lg-tip">还没有好友，先去结识几个角色吧</div>';
+  return fs.map(function(f){
+    return '<label class="lg-pick-item"><input type="checkbox" value="'+f.id+'"'+(sel&&sel.indexOf(f.id)>=0?' checked':'')+'><div class="lg-av">'+lgAv(f)+'</div><div style="flex:1;font-size:14px">'+lgEsc(lgName(f))+(f.relation?'<span class="lg-tag">'+lgEsc(f.relation)+'</span>':'')+'</div></label>';
+  }).join('');
+}
+function lgChecked(boxId){return [].slice.call(document.querySelectorAll('#'+boxId+' input:checked')).map(function(i){return i.value})}
+
+// 统一点击分发：所有按钮用 data-lg="动作" data-v="参数"
+document.addEventListener('click',function(e){
+  var t=e.target&&e.target.closest?e.target.closest('[data-lg]'):null;if(!t)return;
+  var fn=LG_ACT[t.getAttribute('data-lg')];if(fn)fn(t.getAttribute('data-v')||'',t,e);
+});
+document.addEventListener('input',function(e){
+  var t=e.target;if(t&&t.classList&&t.classList.contains('lg-range')){var s=t.nextElementSibling;if(s)s.textContent=LG_FREQ_NAME[+t.value]||''}
+});
+LG_ACT.close=function(v){lgCloseModal(v)};
+
+/* ----- 建群 / 进出群 ----- */
+window.openLocalGroupCreate=function(){
+  lgEnsurePage();
+  lgModal('lgCreateModal','发起群聊',
+    '<div class="field"><label>群名称（可不填）</label><input type="text" id="lgNewName" placeholder="不填就用成员名字"></div>'+
+    '<div class="field"><label>选择要拉进群的角色（至少 2 个）</label></div><div class="lg-pick" id="lgPick">'+lgPickList()+'</div>'+
+    '<button class="btn btn-primary" style="width:100%" data-lg="create">创建群聊</button>'+
+    '<button class="btn btn-secondary" style="width:100%;margin-top:8px" data-lg="online">联机群聊（邀请码）</button>');
+};
+window.lgPlusCreate=function(){var ov=document.getElementById('msgPlusPopOverlay');if(ov)ov.classList.remove('show');openLocalGroupCreate()};
+LG_ACT.online=function(){lgCloseModal('lgCreateModal');if(typeof openGroupModal==='function')openGroupModal()};
+LG_ACT.create=function(){
+  var ids=lgChecked('lgPick');
+  if(ids.length<2){lgToast('至少选 2 个角色','err');return}
+  var fs=getFriends();
+  var names=ids.map(function(id){return lgName(fs.find(function(x){return x.id===id}))}).filter(Boolean);
+  var name=(document.getElementById('lgNewName').value||'').trim();
+  if(!name)name=names.slice(0,3).join('、')+(names.length>3?'等':'');
+  var g={id:'lg_'+Date.now()+'_'+Math.random().toString(36).substr(2,4),name:name,memberIds:ids,createdAt:Date.now(),lastMsg:'',lastTs:Date.now(),unread:0,cfg:{}};
+  var l=lgGet();l.push(g);lgSet(l);
+  lgSetHist(g.id,[{who:'sys',content:'你邀请了 '+names.join('、')+' 加入群聊',ts:Date.now()}]);
+  lgCloseModal('lgCreateModal');
+  try{renderFriendList()}catch(e){}
+  openLocalGroup(g.id);
+};
+window.lgCreate=LG_ACT.create;
+
+window.openLocalGroup=function(id){
+  lgEnsurePage();
+  var g=lgFind(id);if(!g){lgToast('群聊不存在','err');return}
+  _lgCur=id;_lgLastAuto=Date.now();lgUpdate(id,function(x){x.unread=0});
+  document.getElementById('lgName').textContent=g.name;
+  document.getElementById('lgCount').textContent=(lgMembers(g).length+1)+'人';
+  document.getElementById('lgPage').classList.add('show','lg-open');
+  lgRender();lgShowTyping();
+};
+window.closeLocalGroup=function(){
+  var pg=document.getElementById('lgPage');if(pg)pg.classList.remove('show','lg-open');
+  _lgCur=null;try{renderFriendList()}catch(e){}
+};
+LG_ACT.back=function(){closeLocalGroup()};
+LG_ACT.manage=function(){lgOpenManage(_lgCur)};
+LG_ACT.invoke=function(){lgInvokeAI()};
+LG_ACT.send=function(){lgSend()};
+LG_ACT.open=function(id){if(_lgLongFired){_lgLongFired=false;return}openLocalGroup(id)};
+
+/* ----- 渲染 ----- */
+function lgHL(s){return lgEsc(s).replace(/@([^\s@，,。！？!?]{1,12})/g,'<span class="lg-at">@$1</span>')}
+function lgRender(){
+  var body=document.getElementById('lgBody');if(!body||!_lgCur)return;
+  var fs=getFriends(),my=lgMe(),myName=lgMyName(),h=lgHist(_lgCur),html='',lastTs=0;
+  h.forEach(function(m,i){
+    if(m.ts&&m.ts-lastTs>5*60*1000)html+='<div class="lg-tip">'+lgTime(m.ts)+'</div>';
+    if(m.ts)lastTs=m.ts;
+    if(m.who==='sys'){html+='<div class="lg-tip" data-i="'+i+'">'+lgEsc(m.content)+'</div>';return}
+    var isMe=m.who==='user';
+    var f=isMe?my:fs.find(function(x){return x.id===m.who});
+    var nm=isMe?myName:(f?lgName(f):(m.name||'?'));
+    html+='<div class="lg-row'+(isMe?' me':'')+'"><div class="lg-av">'+lgAv(f&&f.name?f:{name:nm,avatarKey:f&&f.avatarKey})+'</div><div class="lg-col">'+(isMe?'':'<div class="lg-name">'+lgEsc(nm)+'</div>')+'<div class="lg-bub" data-i="'+i+'">'+lgHL(m.content)+'</div></div></div>';
+  });
+  body.innerHTML=html;body.scrollTop=body.scrollHeight;
+  lgShowNotice();
+}
+function lgShowNotice(){
+  var el=document.getElementById('lgNotice');if(!el)return;
+  var c=lgCfg(lgFind(_lgCur));
+  if(c.notice){el.textContent='📢 '+c.notice;el.style.display='block'}else el.style.display='none';
+}
+function lgShowTyping(){
+  var el=document.getElementById('lgTyping');if(!el)return;
+  if(_lgCur&&_lgBusy[_lgCur]){el.textContent='群成员正在输入…';el.style.display='block'}else el.style.display='none';
+}
+function lgPush(id,m){
+  var h=lgHist(id);h.push(m);if(h.length>500)h=h.slice(-500);lgSetHist(id,h);
+  if(m.who==='sys')return;
+  lgUpdate(id,function(g){
+    var pre=m.who==='user'?'':(m.name?m.name+': ':'');
+    g.lastMsg=(pre+m.content).slice(0,30);g.lastTs=m.ts||Date.now();
+    if(_lgCur!==id&&m.who!=='user')g.unread=(g.unread||0)+1;
+  });
+}
+function lgFixLast(id){
+  var h=lgHist(id).filter(function(m){return m.who!=='sys'});var m=h[h.length-1];
+  lgUpdate(id,function(g){if(!m){g.lastMsg='';return}var pre=m.who==='user'?'':(m.name?m.name+': ':'');g.lastMsg=(pre+m.content).slice(0,30)});
+}
+
+window.lgSend=function(){
+  if(!_lgCur)return;
+  var inp=document.getElementById('lgInput');var t=(inp.value||'').trim();if(!t)return;
+  inp.value='';if(typeof ctAutoResize==='function')try{ctAutoResize(inp)}catch(e){}
+  lgPush(_lgCur,{who:'user',content:t,ts:Date.now()});lgRender();
+  clearTimeout(_lgAutoT);_lgAutoT=setTimeout(function(){lgInvokeAI()},1500);
+};
+
+/* ----- 功能：长按消息（复制 / 编辑 / 重新生成 / 删除） ----- */
+function lgMsgMenu(i){
+  var m=lgHist(_lgCur)[i];if(!m)return;
+  var b='<div style="font-size:12px;color:#999;padding:2px 0 10px;max-height:60px;overflow:hidden">'+lgEsc(String(m.content).slice(0,80))+'</div>';
+  if(m.who!=='sys')b+='<button class="lg-act" data-lg="mcopy" data-v="'+i+'">复制</button>';
+  if(m.who==='user')b+='<button class="lg-act" data-lg="medit" data-v="'+i+'">编辑</button>';
+  if(m.who!=='user'&&m.who!=='sys')b+='<button class="lg-act" data-lg="mregen" data-v="'+i+'">重新生成这一轮</button>';
+  b+='<button class="lg-act" data-lg="mdel" data-v="'+i+'" style="color:#c62828">删除这条</button>';
+  b+='<button class="lg-act" data-lg="mdelafter" data-v="'+i+'" style="color:#c62828">删除这条及之后的消息</button>';
+  lgModal('lgMsgModal','消息',b);
+}
+function lgCopyFallback(t){var ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');lgToast('已复制')}catch(e){lgToast('复制失败','err')}ta.remove()}
+LG_ACT.mcopy=function(v){
+  var m=lgHist(_lgCur)[+v];if(!m)return;var t=String(m.content);
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(function(){lgToast('已复制')},function(){lgCopyFallback(t)});else lgCopyFallback(t);
+  lgCloseModal('lgMsgModal');
+};
+LG_ACT.medit=function(v){
+  var h=lgHist(_lgCur),m=h[+v];if(!m)return;
+  var t=prompt('编辑消息',m.content);if(t==null)return;t=t.trim();if(!t)return;
+  m.content=t;lgSetHist(_lgCur,h);lgFixLast(_lgCur);lgCloseModal('lgMsgModal');lgRender();
+};
+LG_ACT.mdel=function(v){var h=lgHist(_lgCur);h.splice(+v,1);lgSetHist(_lgCur,h);lgFixLast(_lgCur);lgCloseModal('lgMsgModal');lgRender()};
+LG_ACT.mdelafter=function(v){
+  if(!confirm('删除这条及之后的所有消息？'))return;
+  lgSetHist(_lgCur,lgHist(_lgCur).slice(0,+v));lgFixLast(_lgCur);lgCloseModal('lgMsgModal');lgRender();
+};
+LG_ACT.mregen=function(v){
+  if(_lgBusy[_lgCur]){lgToast('正在回复中，稍等','err');return}
+  var h=lgHist(_lgCur),s=+v;
+  while(s>0&&h[s-1].who!=='user'&&h[s-1].who!=='sys')s--;
+  lgSetHist(_lgCur,h.slice(0,s));lgFixLast(_lgCur);lgCloseModal('lgMsgModal');lgRender();
+  lgInvokeAI({regen:true});
+};
+
+/* ----- 功能：@成员 ----- */
+LG_ACT.at=function(){
+  var g=lgFind(_lgCur);if(!g)return;
+  var b=lgMembers(g).map(function(f){return '<div class="lg-pick-item" data-lg="atpick" data-v="'+lgEsc(f.name)+'"><div class="lg-av">'+lgAv(f)+'</div><div style="flex:1;font-size:14px">'+lgEsc(lgName(f))+'</div></div>'}).join('');
+  b+='<div class="lg-pick-item" data-lg="atpick" data-v="所有人"><div class="lg-av"><span>全</span></div><div style="flex:1;font-size:14px">所有人</div></div>';
+  lgModal('lgAtModal','@ 谁来回复','<div class="lg-pick">'+b+'</div><div style="font-size:11px;color:#aaa">被@的人这一轮一定会回复你</div>');
+};
+LG_ACT.atpick=function(v){
+  var inp=document.getElementById('lgInput');var s=inp.value||'';
+  if(s&&!/\s$/.test(s))s+=' ';
+  inp.value=s+'@'+v+' ';lgCloseModal('lgAtModal');inp.focus();
+};
+
+/* ----- AI：挑发言人 / 世界书 / 提示词 / 解析 / 自动活跃 ----- */
+function lgPickSpeakers(g,c,h,opt){
+  var mem=lgMembers(g).filter(function(f){return lgFreq(c,f.id)>0});
+  var last=h.filter(function(m){return m.who!=='sys'}).slice(-1)[0];
+  var txt=(last&&last.who==='user')?String(last.content):'';
+  var all=/@(所有人|全体|all)/i.test(txt),forced=[];
+  mem.forEach(function(f){if(all||txt.indexOf('@'+f.name)>=0||(f.remark&&txt.indexOf('@'+f.remark)>=0))forced.push(f.id)});
+  var k=opt.idle?0.6:1;
+  var pick=mem.filter(function(f){return forced.indexOf(f.id)>=0||Math.random()<LG_FREQ_P[lgFreq(c,f.id)]*k});
+  if(!pick.length&&mem.length){
+    var tot=0;mem.forEach(function(f){tot+=LG_FREQ_P[lgFreq(c,f.id)]});
+    var r=Math.random()*tot;
+    for(var i=0;i<mem.length;i++){r-=LG_FREQ_P[lgFreq(c,mem[i].id)];if(r<=0){pick=[mem[i]];break}}
+    if(!pick.length)pick=[mem[0]];
+  }
+  return {list:pick,forced:forced};
+}
+
+function lgToRoleMsgs(h,fid){
+  return h.filter(function(m){return m.who!=='sys'}).map(function(m){
+    return {role:m.who===fid?'assistant':'user',content:((m.who!=='user'&&m.who!==fid&&m.name)?m.name+': ':'')+m.content};
+  });
+}
+// 世界书：wbInherit=继承成员自己的世界书；wbGlobal=按整个群的聊天触发关键词（关掉则只看该成员和你的发言）；wbMember[id]=false 单独关掉某人；wbGroup=本群专属条目
+function lgWb(g,c,h,list){
+  var out=[],seen={};
+  function add(s){
+    if(s&&typeof s==='object')s=[s.before,s.text,s.content,s.after].filter(Boolean).join('\n');
+    s=String(s||'').trim();if(!s)return;
+    s.split(/\n{2,}/).forEach(function(p){var t=p.trim();if(t&&!seen[t]){seen[t]=1;out.push(t)}});
+  }
+  var recent=h.filter(function(m){return m.who!=='sys'}).slice(-10);
+  if(c.wbInherit&&typeof buildWbInjection==='function'){
+    list.forEach(function(f){
+      if(c.wbMember[f.id]===false)return;
+      var src=c.wbGlobal?recent:recent.filter(function(m){return m.who===f.id||m.who==='user'});
+      try{add(buildWbInjection(f.id,lgToRoleMsgs(src,f.id)))}catch(e){console.warn('[本地群聊] 世界书',e)}
+    });
+  }
+  var ctx=recent.map(function(m){return m.content}).join('\n');
+  (c.wbGroup||[]).forEach(function(e){
+    if(!e||e.off||!e.content)return;
+    var keys=String(e.keys||'').split(/[,，\s]+/).filter(Boolean);
+    if(e.always||!keys.length||keys.some(function(x){return ctx.indexOf(x)>=0}))add((e.title?'['+e.title+'] ':'')+e.content);
+  });
+  return out.join('\n\n').slice(0,6000);
+}
+
+function lgPersona(f){return String(f.persona||f.setting||f.desc||f.description||f.bio||f.prompt||'').slice(0,900)}
+
+function lgBuild(g,c,h,sel,opt){
+  var me=lgMe(),myName=lgMyName(),mem=lgMembers(g);
+  var sys='你在扮演微信群「'+g.name+'」里的多个角色，和'+myName+'在群里聊天。\n\n';
+  if(c.notice)sys+='【群公告】\n'+c.notice+'\n\n';
+  sys+='【群成员】\n';
+  mem.forEach(function(f){
+    sys+='■ '+f.name+((f.remark&&f.remark!==f.name)?'（'+myName+'给的备注：'+f.remark+'）':'')+(f.relation?'｜和'+myName+'的关系：'+f.relation:'')+'\n';
+    var p=lgPersona(f);if(p)sys+=p+'\n';
+    if(typeof getMemoriesForPrompt==='function'){try{var mm=getMemoriesForPrompt(f.id);if(mm)sys+='（'+f.name+'记得的事）'+String(typeof mm==='string'?mm:JSON.stringify(mm)).slice(0,400)+'\n'}catch(e){}}
+    sys+='\n';
+  });
+  var pd=me.desc||me.bio||me.description||me.persona||'';
+  if(pd)sys+='【'+myName+'的人设】\n'+String(pd).slice(0,800)+'\n\n';
+  var wb=lgWb(g,c,h,sel.list);if(wb)sys+='【世界设定 / 背景资料】\n'+wb+'\n\n';
+  if(g.mem&&g.mem.length)sys+='【群里之前发生过的事】\n'+g.mem.slice(-20).map(function(x){return '- '+(x&&x.text?x.text:x)}).join('\n')+'\n\n';
+  var now=new Date();sys+='现在是'+now.getHours()+':'+String(now.getMinutes()).padStart(2,'0')+'。\n\n';
+  sys+='【群聊规则】\n- 每个角色保持自己的性格和说话方式，彼此是独立的人\n';
+  sys+=c.interact?'- 角色之间可以互相接话、@、吐槽、拌嘴\n':'- 角色主要回应'+myName+'，彼此之间少互动\n';
+  sys+='- 像真人发微信，短句口语，每条1-'+c.maxLen+'字，可以连发\n';
+  sys+='- 这一轮发言的人：'+sel.list.map(function(f){return f.name+'（'+(LG_CNT[lgFreq(c,f.id)]||'1条')+'）'}).join('、')+'，其他人这轮不说话\n';
+  var fn=mem.filter(function(f){return sel.forced.indexOf(f.id)>=0}).map(function(f){return f.name});
+  if(fn.length)sys+='- '+myName+'@了：'+fn.join('、')+'，他们必须回应\n';
+  sys+='- 总共'+c.minMsgs+'-'+c.maxMsgs+'条\n- 绝对不要替'+myName+'说话\n- 不要*动作*描写，不要旁白，不要说教总结\n\n';
+  sys+='【输出格式】只输出JSON，JSON外不要写任何文字：\n{"msgs":[{"name":"角色名","text":"消息"}]}\nname 只能是：'+sel.list.map(function(f){return f.name}).join('、');
+  var fs=getFriends();
+  var hh=h.filter(function(m){return m.who!=='sys'}).slice(-(+c.memCount||40));
+  var tr=hh.map(function(m){if(m.who==='user')return myName+': '+m.content;var f=fs.find(function(x){return x.id===m.who});return (f?f.name:(m.name||'?'))+': '+m.content}).join('\n');
+  var u=tr?'【群聊记录（最新在最后）】\n'+tr+'\n\n':'';
+  var lastU=hh.length&&hh[hh.length-1].who==='user';
+  u+=opt.idle?'群里安静了一会儿，让角色们自然地找点话题聊起来。':(lastU?'请让群里的角色们回应'+myName+'。':'让角色们自然地继续聊。');
+  if(opt.regen)u+='（换一种说法，不要和之前重复）';
+  return [{role:'system',content:sys},{role:'user',content:u}];
+}
+
+function lgParse(s,mem){
+  s=String(s).replace(/<think>[\s\S]*?<\/think>/g,'').replace(/```(json)?/gi,'').trim();
+  var arr=null,a=s.indexOf('{'),b=s.lastIndexOf('}');
+  if(a>=0&&b>a){try{var j=JSON.parse(s.slice(a,b+1));arr=j.msgs||j.messages||null}catch(e){}}
+  if(!arr){var x=s.indexOf('['),y=s.lastIndexOf(']');if(x>=0&&y>x){try{arr=JSON.parse(s.slice(x,y+1))}catch(e){}}}
+  if(!Array.isArray(arr)){arr=[];s.split('\n').forEach(function(l){var m=l.match(/^\s*[-*]?\s*([^:：]{1,16})[:：]\s*(.+)$/);if(m)arr.push({name:m[1],text:m[2]})})}
+  var out=[];
+  arr.forEach(function(o){
+    if(!o)return;var n=String(o.name||'').trim(),t=String(o.text||o.content||'').trim();if(!t)return;
+    var f=mem.find(function(q){return q.name===n||q.remark===n})||mem.find(function(q){return n&&(n.indexOf(q.name)>=0||q.name.indexOf(n)>=0)});
+    if(f)out.push({id:f.id,name:f.name,text:t.replace(/^\*+|\*+$/g,'')});
+  });
+  return out;
+}
+
+async function lgInvokeAI(opt){
+  opt=opt||{};var gid=opt.gid||_lgCur;var g=lgFind(gid);if(!g)return;
+  if(_lgBusy[gid]){if(!opt.idle)lgToast('正在回复中…','err');return}
+  if(typeof config==='undefined'||!config.base||!config.key){if(!opt.idle)lgToast('请先在设置里填好 API','err');return}
+  var c=lgCfg(g),h=lgHist(gid),sel=lgPickSpeakers(g,c,h,opt);
+  if(!sel.list.length){if(!opt.idle)lgToast('群里没人能说话（都禁言了？）','err');return}
+  _lgBusy[gid]=true;lgShowTyping();_lgLastAuto=Date.now();
+  var mem=lgMembers(g);
+  var url=config.base+(config.base.includes('/v1')?'/chat/completions':'/v1/chat/completions');
+  try{
+    var res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+config.key},body:JSON.stringify({model:config.model,messages:lgBuild(g,c,h,sel,opt),temperature:config.temperature})});
+    if(!res.ok)throw new Error('HTTP '+res.status);
+    var json=await res.json();
+    var content=((json.choices&&json.choices[0]&&json.choices[0].message&&json.choices[0].message.content)||'').trim();
+    if(!content)throw new Error('空回复');
+    var out=lgParse(content,mem).slice(0,Math.max(+c.maxMsgs||8,1));
+    if(!out.length)throw new Error('解析失败');
+    var delay=0;
+    out.forEach(function(o,i){
+      delay+=Math.min(o.text.length*40+500,2200);
+      setTimeout(function(){
+        lgPush(gid,{who:o.id,name:o.name,content:o.text,ts:Date.now()});
+        if(_lgCur===gid)lgRender();
+        if(i===out.length-1){
+          _lgBusy[gid]=false;lgShowTyping();
+          if(_lgCur!==gid)try{renderFriendList()}catch(e){}
+          if(typeof lgAfterRound==='function')try{lgAfterRound(gid)}catch(e){console.warn('[本地群聊] 记忆',e)}
+        }
+      },delay);
+    });
+  }catch(err){_lgBusy[gid]=false;lgShowTyping();if(!opt.idle)lgToast('群聊回复失败: '+err.message,'err')}
+}
+window.lgInvokeAI=lgInvokeAI;
+
+/* ----- 自动活跃：开了的群，安静超过 N 分钟自己聊；你不说话最多连续 3 轮 ----- */
+function lgAutoTick(){
+  if(document.visibilityState==='hidden')return;
+  var now=Date.now();
+  lgGet().forEach(function(g){
+    var c=lgCfg(g);if(!c.autoOn||_lgBusy[g.id])return;
+    var h=lgHist(g.id),last=h.length?(h[h.length-1].ts||0):0;
+    if(now-Math.max(last,g._autoTs||0)<Math.max(1,+c.autoMin||5)*60000)return;
+    var lu=0;for(var i=h.length-1;i>=0;i--){if(h[i].who==='user'){lu=h[i].ts||0;break}}
+    var n=(g._idleU===lu)?(g._idleN||0):0;if(n>=3)return;
+    lgUpdate(g.id,function(x){x._autoTs=now;x._idleU=lu;x._idleN=n+1});
+    lgInvokeAI({gid:g.id,idle:true});
+  });
+}
+setInterval(lgAutoTick,30000);
+
+/* ----- 群设置页：成员 / 发言频率 / 公告 / 世界书 / 回复设置 / 自动活跃 / 群聊记忆 ----- */
+function lgNumRow(label,id,v,unit){return '<div class="lg-num">'+label+'<input type="number" id="'+id+'" value="'+v+'">'+(unit||'')+'</div>'}
+function lgWbListHtml(c){
+  var l=c.wbGroup||[];
+  if(!l.length)return '<div class="lg-tip">还没有本群专属条目</div>';
+  return l.map(function(e,i){
+    return '<div class="lg-mrow"><div style="flex:1;min-width:0"><div style="font-size:13px;'+(e.off?'color:#bbb;text-decoration:line-through':'')+'">'+lgEsc(e.title||String(e.content).slice(0,16))+'</div><div style="font-size:11px;color:#999">'+(e.always?'常驻':(e.keys?'关键词：'+lgEsc(e.keys):'无关键词=常驻'))+'</div></div>'+
+      '<button class="lg-mini" data-lg="wbedit" data-v="'+i+'">编辑</button><button class="lg-mini" data-lg="wbtog" data-v="'+i+'">'+(e.off?'开启':'关闭')+'</button><button class="lg-mini" data-lg="wbdel" data-v="'+i+'" style="color:#c62828">删</button></div>';
+  }).join('');
+}
+function lgMemListHtml(g){
+  var l=(g&&g.mem)||[];
+  if(!l.length)return '<div class="lg-tip">还没有记忆。聊满 30 条会自动总结一次，也可以手动添加</div>';
+  return l.map(function(x,i){return '<div class="lg-mrow"><div style="flex:1;font-size:12px;line-height:1.5">'+lgEsc(x&&x.text?x.text:x)+'</div><button class="lg-mini" data-lg="memdel" data-v="'+i+'" style="color:#c62828">删</button></div>'}).join('');
+}
+function lgRefreshWb(){var el=document.getElementById('lgWbList');if(el)el.innerHTML=lgWbListHtml(lgCfg(lgFind(_lgMId)))}
+function lgRefreshMem(){var el=document.getElementById('lgMemList');if(el)el.innerHTML=lgMemListHtml(lgFind(_lgMId))}
+
+window.lgOpenManage=function(id){
+  id=id||_lgCur;var g=lgFind(id);if(!g)return;
+  _lgMId=id;var c=lgCfg(g);
+  var rows=lgMembers(g).map(function(f){
+    var v=lgFreq(c,f.id);
+    return '<div class="lg-mrow"><div class="lg-av">'+lgAv(f)+'</div><div style="width:60px;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+lgEsc(lgName(f))+'</div>'+
+      '<input type="range" class="lg-range" min="0" max="5" step="1" data-f="'+f.id+'" value="'+v+'"><span class="lg-fv">'+LG_FREQ_NAME[v]+'</span>'+
+      '<label class="lg-ck" style="padding:0;font-size:11px;gap:3px"><input type="checkbox" class="lg-wbm" data-f="'+f.id+'"'+(c.wbMember[f.id]===false?'':' checked')+'>世界书</label></div>';
+  }).join('');
+  lgModal('lgManageModal','群聊设置',
+    '<div class="field"><label>群名称</label><input type="text" id="lgEditName" value="'+lgEsc(g.name)+'"></div>'+
+    '<div class="field"><label>群公告（所有成员都会看到，可写群的设定、规矩、当前在聊什么）</label><textarea id="lgEditNotice" rows="3" style="width:100%">'+lgEsc(c.notice)+'</textarea></div>'+
+    '<div class="lg-sec">成员与发言频率 <button class="lg-mini" data-lg="members" style="float:right">增减成员</button></div>'+rows+
+    '<div style="font-size:11px;color:#aaa;margin-top:4px">禁言=完全不说话；话痨=几乎每轮都说、还会连发。被@的人一定回复</div>'+
+    '<div class="lg-sec">世界书</div>'+
+    '<label class="lg-ck"><input type="checkbox" id="lgWbInherit"'+(c.wbInherit?' checked':'')+'>继承每个成员自己的世界书</label>'+
+    '<label class="lg-ck"><input type="checkbox" id="lgWbGlobal"'+(c.wbGlobal?' checked':'')+'>用整个群的聊天触发关键词（关掉则只看该成员和你的发言）</label>'+
+    '<div style="font-size:12px;color:#666;margin:8px 0 4px">本群专属条目 <button class="lg-mini" data-lg="wbedit" data-v="-1" style="float:right">+ 新增</button></div><div id="lgWbList">'+lgWbListHtml(c)+'</div>'+
+    '<div class="lg-sec">回复设置</div>'+
+    lgNumRow('每轮最少','lgMinMsgs',c.minMsgs,'条')+lgNumRow('每轮最多','lgMaxMsgs',c.maxMsgs,'条')+
+    lgNumRow('每条最长','lgMaxLen',c.maxLen,'字')+lgNumRow('带入最近','lgMemCount',c.memCount,'条聊天记录')+
+    '<label class="lg-ck"><input type="checkbox" id="lgInteract"'+(c.interact?' checked':'')+'>角色之间互相接话、拌嘴</label>'+
+    '<div class="lg-sec">自动活跃</div>'+
+    '<label class="lg-ck"><input type="checkbox" id="lgAutoOn"'+(c.autoOn?' checked':'')+'>群里安静时自己聊起来</label>'+
+    lgNumRow('安静超过','lgAutoMin',c.autoMin,'分钟就开聊（你不说话最多连续 3 轮）')+
+    '<div class="lg-sec">群聊记忆</div>'+
+    '<label class="lg-ck"><input type="checkbox" id="lgMemAuto"'+(g.memOff?'':' checked')+'>每聊 30 条自动总结成记忆</label>'+
+    '<div id="lgMemList">'+lgMemListHtml(g)+'</div>'+
+    '<div style="display:flex;gap:6px;margin:8px 0"><button class="lg-mini" data-lg="memadd">+ 手动添加</button><button class="lg-mini" data-lg="memnow">立即总结</button><button class="lg-mini" data-lg="memclear" style="color:#c62828">清空记忆</button></div>'+
+    '<button class="btn btn-primary" style="width:100%;margin-top:14px" data-lg="msave">保存</button>'+
+    '<div style="display:flex;gap:8px;margin-top:8px"><button class="btn btn-secondary" style="flex:1" data-lg="mclear">清空聊天记录</button><button class="btn btn-secondary" style="flex:1;color:#c62828" data-lg="mdissolve">解散群聊</button></div>');
+};
+
+function lgN(id,def,min,max){var el=document.getElementById(id);var v=parseInt(el&&el.value,10);if(isNaN(v))v=def;return Math.max(min,Math.min(max,v))}
+LG_ACT.msave=function(){
+  var id=_lgMId,g=lgFind(id);if(!g)return;
+  var freq={},wbm={};
+  document.querySelectorAll('#lgManageModal .lg-range').forEach(function(r){freq[r.getAttribute('data-f')]=+r.value});
+  document.querySelectorAll('#lgManageModal .lg-wbm').forEach(function(b){if(!b.checked)wbm[b.getAttribute('data-f')]=false});
+  var mn=lgN('lgMinMsgs',2,1,20),mx=lgN('lgMaxMsgs',8,1,30);if(mn>mx){var t=mn;mn=mx;mx=t}
+  lgSaveCfg(id,{
+    notice:(document.getElementById('lgEditNotice').value||'').trim(),freq:freq,wbMember:wbm,
+    wbInherit:document.getElementById('lgWbInherit').checked,wbGlobal:document.getElementById('lgWbGlobal').checked,
+    minMsgs:mn,maxMsgs:mx,maxLen:lgN('lgMaxLen',25,5,300),memCount:lgN('lgMemCount',40,5,200),
+    interact:document.getElementById('lgInteract').checked,autoOn:document.getElementById('lgAutoOn').checked,autoMin:lgN('lgAutoMin',5,1,1440)
+  });
+  var nm=(document.getElementById('lgEditName').value||'').trim();
+  var memOff=!document.getElementById('lgMemAuto').checked;
+  g=lgUpdate(id,function(x){if(nm)x.name=nm;x.memOff=memOff});
+  lgCloseModal('lgManageModal');
+  if(_lgCur===id&&g){document.getElementById('lgName').textContent=g.name;lgRender()}
+  try{renderFriendList()}catch(e){}
+  lgToast('已保存');
+};
+LG_ACT.members=function(){
+  var g=lgFind(_lgMId);if(!g)return;
+  lgModal('lgMemberModal','增减群成员','<div class="lg-pick" id="lgEditPick">'+lgPickList(g.memberIds||[])+'</div><div style="font-size:11px;color:#aaa;margin-bottom:8px">保存后会重新打开群设置，没保存的设置改动会丢失</div><button class="btn btn-primary" style="width:100%" data-lg="memsave">保存成员</button>');
+};
+LG_ACT.memsave=function(){
+  var id=_lgMId,ids=lgChecked('lgEditPick');if(ids.length<2){lgToast('至少保留 2 个角色','err');return}
+  var g=lgFind(id),old=g.memberIds||[],fs=getFriends();
+  var nm=function(x){return lgName(fs.find(function(f){return f.id===x}))};
+  var add=ids.filter(function(x){return old.indexOf(x)<0}).map(nm),del=old.filter(function(x){return ids.indexOf(x)<0}).map(nm);
+  g=lgUpdate(id,function(x){x.memberIds=ids});
+  if(add.length)lgPush(id,{who:'sys',content:'你邀请了 '+add.join('、')+' 加入群聊',ts:Date.now()});
+  if(del.length)lgPush(id,{who:'sys',content:del.join('、')+' 被移出了群聊',ts:Date.now()});
+  lgCloseModal('lgMemberModal');
+  if(_lgCur===id){document.getElementById('lgCount').textContent=(lgMembers(g).length+1)+'人';lgRender()}
+  try{renderFriendList()}catch(e){}
+  lgOpenManage(id);
+};
+LG_ACT.mclear=function(){
+  var id=_lgMId;if(!confirm('清空这个群的聊天记录？（群聊记忆保留）'))return;
+  lgSetHist(id,[]);lgUpdate(id,function(x){x.lastMsg='';x.unread=0;x._memTs=0});
+  lgCloseModal('lgManageModal');if(_lgCur===id)lgRender();try{renderFriendList()}catch(e){}
+};
+LG_ACT.mdissolve=function(){
+  var id=_lgMId;if(!confirm('确定解散这个群聊？记录和记忆会一起删除'))return;
+  lgSet(lgGet().filter(function(x){return x.id!==id}));localStorage.removeItem('lgChat_'+id);
+  lgCloseModal('lgManageModal');if(_lgCur===id)closeLocalGroup();else try{renderFriendList()}catch(e){}
+};
+
+/* 本群专属世界书条目 */
+LG_ACT.wbedit=function(v){
+  var i=+v,e=(lgCfg(lgFind(_lgMId)).wbGroup||[])[i]||{};
+  lgModal('lgWbModal',i>=0?'编辑条目':'新增条目',
+    '<div class="field"><label>标题（可不填）</label><input type="text" id="lgWbTitle" value="'+lgEsc(e.title||'')+'"></div>'+
+    '<div class="field"><label>关键词（逗号或空格分隔；不填=一直生效）</label><input type="text" id="lgWbKeys" value="'+lgEsc(e.keys||'')+'"></div>'+
+    '<div class="field"><label>内容</label><textarea id="lgWbContent" rows="6" style="width:100%">'+lgEsc(e.content||'')+'</textarea></div>'+
+    '<label class="lg-ck"><input type="checkbox" id="lgWbAlways"'+(e.always?' checked':'')+'>常驻（不管关键词，一直生效）</label>'+
+    '<button class="btn btn-primary" style="width:100%;margin-top:10px" data-lg="wbsave" data-v="'+i+'">保存条目</button>');
+};
+LG_ACT.wbsave=function(v){
+  var i=+v,content=(document.getElementById('lgWbContent').value||'').trim();
+  if(!content){lgToast('内容不能为空','err');return}
+  var l=lgCfg(lgFind(_lgMId)).wbGroup||[],old=l[i];
+  var e={title:(document.getElementById('lgWbTitle').value||'').trim(),keys:(document.getElementById('lgWbKeys').value||'').trim(),content:content,always:document.getElementById('lgWbAlways').checked,off:old?!!old.off:false};
+  if(i>=0&&old)l[i]=e;else l.push(e);
+  lgSaveCfg(_lgMId,{wbGroup:l});lgCloseModal('lgWbModal');lgRefreshWb();lgToast('条目已保存');
+};
+LG_ACT.wbtog=function(v){var l=lgCfg(lgFind(_lgMId)).wbGroup||[];if(!l[+v])return;l[+v].off=!l[+v].off;lgSaveCfg(_lgMId,{wbGroup:l});lgRefreshWb()};
+LG_ACT.wbdel=function(v){if(!confirm('删除这个条目？'))return;var l=lgCfg(lgFind(_lgMId)).wbGroup||[];l.splice(+v,1);lgSaveCfg(_lgMId,{wbGroup:l});lgRefreshWb()};
+
+/* 群聊记忆：每 30 条新消息自动总结一次 */
+var _lgSumBusy={};
+async function lgApi(msgs){
+  var url=config.base+(config.base.includes('/v1')?'/chat/completions':'/v1/chat/completions');
+  var res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+config.key},body:JSON.stringify({model:config.model,messages:msgs,temperature:0.3})});
+  if(!res.ok)throw new Error('HTTP '+res.status);
+  var j=await res.json();
+  return String((j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content)||'').replace(/<think>[\s\S]*?<\/think>/g,'').trim();
+}
+async function lgSummarize(gid,manual){
+  var g=lgFind(gid);if(!g||_lgSumBusy[gid])return;
+  if(typeof config==='undefined'||!config.base||!config.key){if(manual)lgToast('请先在设置里填好 API','err');return}
+  var since=g._memTs||0,fs=getFriends(),myName=lgMyName();
+  var seg=lgHist(gid).filter(function(m){return m.who!=='sys'&&(m.ts||0)>since}).slice(-60);
+  if(seg.length<(manual?2:30)){if(manual)lgToast('新消息太少，先多聊几句','err');return}
+  var tr=seg.map(function(m){if(m.who==='user')return myName+': '+m.content;var f=fs.find(function(x){return x.id===m.who});return (f?f.name:(m.name||'?'))+': '+m.content}).join('\n');
+  _lgSumBusy[gid]=true;if(manual)lgToast('正在总结…');
+  try{
+    var out=await lgApi([{role:'system',content:'你是记录员。把群聊总结成1-3条要点，每条不超过50字，只记重要的事：发生了什么、谁和谁关系有变化、做了什么约定、'+myName+'透露的信息。每行一条，以"- "开头，不要别的文字。'},{role:'user',content:'群「'+g.name+'」的聊天：\n'+tr}]);
+    var lines=out.split('\n').map(function(s){return s.replace(/^\s*[-*•\d.、]+\s*/,'').trim()}).filter(Boolean).slice(0,3);
+    if(!lines.length)throw new Error('没总结出内容');
+    var lastTs=seg[seg.length-1].ts||Date.now();
+    lgUpdate(gid,function(x){x.mem=x.mem||[];lines.forEach(function(t){x.mem.push({text:t,ts:Date.now()})});if(x.mem.length>50)x.mem=x.mem.slice(-50);x._memTs=lastTs});
+    lgRefreshMem();if(manual)lgToast('已记住 '+lines.length+' 条');
+  }catch(e){if(manual)lgToast('总结失败: '+e.message,'err');else console.warn('[本地群聊] 总结',e)}
+  _lgSumBusy[gid]=false;
+}
+window.lgAfterRound=function(gid){var g=lgFind(gid);if(g&&!g.memOff)lgSummarize(gid,false)};
+LG_ACT.memnow=function(){lgSummarize(_lgMId,true)};
+LG_ACT.memadd=function(){var t=prompt('添加一条群聊记忆');if(t==null||!(t=t.trim()))return;lgUpdate(_lgMId,function(x){x.mem=x.mem||[];x.mem.push({text:t,ts:Date.now()})});lgRefreshMem()};
+LG_ACT.memdel=function(v){lgUpdate(_lgMId,function(x){(x.mem||[]).splice(+v,1)});lgRefreshMem()};
+LG_ACT.memclear=function(){if(!confirm('清空这个群的所有记忆？'))return;lgUpdate(_lgMId,function(x){x.mem=[]});lgRefreshMem()};
+
+/* ----- 消息列表：群聊插在置顶好友之后；长按 = 群设置 ----- */
+window.lgLongStart=function(id){_lgLongFired=false;clearTimeout(_lgLongT);_lgLongT=setTimeout(function(){_lgLongT=null;_lgLongFired=true;if(navigator.vibrate)navigator.vibrate(20);lgOpenManage(id)},500)};
+window.lgLongEnd=function(){if(_lgLongT){clearTimeout(_lgLongT);_lgLongT=null}};
+function lgInjectList(){
+  var c=document.getElementById('friendList');if(!c)return;
+  c.querySelectorAll('.lg-list-item').forEach(function(e){e.remove()});
+  var gs=lgGet();if(!gs.length)return;
+  var empty=c.querySelector('.msg-empty');if(empty)empty.remove();
+  var fs=getFriends(),shape='';try{shape=getAvatarSettings().shape==='square'?' square':''}catch(e){}
+  gs.sort(function(a,b){return (b.lastTs||0)-(a.lastTs||0)});
+  var html='';
+  gs.forEach(function(g){
+    var mem=(g.memberIds||[]).map(function(id){return fs.find(function(f){return f.id===id})}).filter(Boolean).slice(0,4);
+    html+='<div class="msg-friend lg-list-item" data-lg="open" data-v="'+g.id+'" oncontextmenu="event.preventDefault();lgOpenManage(\''+g.id+'\');return false" ontouchstart="lgLongStart(\''+g.id+'\')" ontouchend="lgLongEnd()" ontouchmove="lgLongEnd()">'+
+      '<div class="msg-fr-avatar lg-gav'+shape+'">'+mem.map(function(f){return '<div>'+lgAv(f)+'</div>'}).join('')+'</div>'+
+      '<div class="msg-fr-mid"><div class="msg-fr-name">'+lgEsc(g.name)+'<span class="spot-tag-mini">群聊</span></div><div class="msg-fr-desc">'+(g.lastMsg?lgEsc(g.lastMsg):'点击开始群聊')+'</div></div>'+
+      '<div class="msg-fr-right"><div class="msg-fr-date">'+(g.lastTs?lgTime(g.lastTs):'')+'</div>'+(g.unread?'<div class="msg-fr-dot"></div>':'')+'</div></div>';
+  });
+  var tmp=document.createElement('div');tmp.innerHTML=html;
+  var pinned=c.querySelectorAll('.msg-friend.pinned:not(.lg-list-item)');
+  var anchor=pinned.length?pinned[pinned.length-1].nextSibling:c.firstChild;
+  while(tmp.firstChild)c.insertBefore(tmp.firstChild,anchor);
+}
+var _lgOrigRender=window.renderFriendList;
+if(typeof _lgOrigRender==='function'){
+  window.renderFriendList=function(){var r=_lgOrigRender.apply(this,arguments);try{lgInjectList()}catch(e){console.warn('[本地群聊] 列表',e)}return r};
+}
+var _lgOrigToggle=window.toggleMsgPlusMenu;
+if(typeof _lgOrigToggle==='function'){
+  window.toggleMsgPlusMenu=function(){
+    var r=_lgOrigToggle.apply(this,arguments);
+    var ov=document.getElementById('msgPlusPopOverlay');
+    if(ov&&!ov._lgPatched){
+      ov._lgPatched=true;
+      ov.querySelectorAll('.msg-plus-pop-item').forEach(function(it){
+        if((it.getAttribute('onclick')||'').indexOf('openGroupModal')>=0)it.setAttribute('onclick','lgPlusCreate()');
+      });
+    }
+    return r;
+  };
+}
+lgEnsurePage();
+try{renderFriendList()}catch(e){}
+console.log('[本地群聊 v2] 已加载');
+})();
+
+</script>
+<!-- LOCAL_GROUP_END -->
 </body>
 </html>
