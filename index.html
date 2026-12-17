@@ -28317,7 +28317,7 @@ function lgToast(t,k){try{showToast(t,k||'ok')}catch(e){}}
 function lgName(f){return f?(f.remark||f.name):''}
 
 // 群设置默认值（存在 g.cfg 里，老群自动用默认）
-var LG_DEF={wbGlobal:true,wbInherit:true,wbGroup:[],wbMember:{},freq:{},notice:'',autoOn:false,autoMin:5,minMsgs:2,maxMsgs:8,maxLen:25,interact:true,memCount:40,offline:false};
+var LG_DEF={wbGlobal:true,wbInherit:true,wbGroup:[],wbMember:{},freq:{},notice:'',autoOn:false,autoMin:5,minMsgs:2,maxMsgs:8,maxLen:25,interact:true,memCount:40,offline:false,css:''};
 var LG_FREQ_NAME=['禁言','潜水','偶尔','正常','活跃','话痨'];
 var LG_FREQ_P=[0,0.2,0.45,0.7,0.9,1];
 var LG_CNT=['','1条','1条','1-2条','1-3条','2-4条'];
@@ -28336,7 +28336,7 @@ var LG_CSS=''+
 '.lg-col{max-width:75%;display:flex;flex-direction:column;align-items:flex-start}'+
 '.lg-row.me .lg-col{align-items:flex-end}'+
 '.lg-name{font-size:11px;font-weight:600;color:#8e8e8e;margin:0 6px 4px;letter-spacing:.2px}'+
-'.lg-c0{color:#e0557a}.lg-c1{color:#3b82c4}.lg-c2{color:#2f9e6e}.lg-c3{color:#c77d1a}.lg-c4{color:#8a5cd6}.lg-c5{color:#d4513b}.lg-c6{color:#1f9aa8}.lg-c7{color:#a0688f}'+
+''+
 '.lg-bub{background:#fff;color:#0a0a0a;border:1px solid #ececec;padding:10px 14px;border-radius:4px 18px 18px 18px;font-size:14px;line-height:1.65;letter-spacing:-.1px;word-break:break-word;white-space:pre-wrap;-webkit-user-select:none;user-select:none}'+
 '.lg-row.me .lg-bub{background:#0a0a0a;color:#fff;border-color:#0a0a0a;border-radius:18px 4px 18px 18px}'+
 '.lg-bub .lg-at{color:#3b82c4;font-weight:600}'+
@@ -28495,18 +28495,64 @@ LG_CSS+=''+
 '.lg-pdots i{width:6px;height:6px;border-radius:3px;background:#ddd;transition:all .2s}'+
 '.lg-pdots i.on{width:14px;background:#111}'+
 '.lg-pi.on .ic{background:#111;border-color:#111}.lg-pi.on .ic svg{stroke:#fff}'+
-/* 转账 / 红包卡片（参考私聊 wx-tf-card） */
-'.lg-tf{width:220px;border-radius:16px;overflow:hidden;background:#1c1c1e;color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.1);cursor:pointer}'+
-'.lg-tf.done{background:#3a3a3c;opacity:.86}.lg-tf.back{background:#2c2c2e;opacity:.68}'+
+/* 转账 / 红包卡片（群聊预览2：同一套深色卡片，靠图标和底栏区分） */
+'.lg-tf{width:228px;border-radius:16px;overflow:hidden;background:#1c1c1e;color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.1);border:1px solid rgba(255,255,255,.08);cursor:pointer;transition:transform .15s}'+
+'.lg-tf:active{transform:scale(.97)}'+
+'.lg-tf.done{background:#3a3a3c;opacity:.84}.lg-tf.back{background:#2c2c2e;opacity:.62}'+
 '.lg-tf .tp{padding:14px 15px;display:flex;align-items:center;gap:12px}'+
-'.lg-tf .ti{width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center;flex-shrink:0}'+
-'.lg-tf .ti svg{width:19px;height:19px;stroke:#fff;stroke-width:2;fill:none}'+
+'.lg-tf .ti{width:38px;height:38px;border-radius:11px;background:rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center;flex-shrink:0}'+
+'.lg-tf .ti svg{width:20px;height:20px;stroke:#fff;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round}'+
 '.lg-tf .ta{font-size:17px;font-weight:800;letter-spacing:-.3px}'+
-'.lg-tf .tn{font-size:11.5px;color:rgba(255,255,255,.72);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'+
-'.lg-tf .tf{padding:6px 15px;background:rgba(255,255,255,.06);border-top:.5px solid rgba(255,255,255,.08);display:flex;justify-content:space-between;font-size:10px;color:rgba(255,255,255,.6)}'+
-'.lg-rp{background:#d64541}.lg-rp.done{background:#e8a09d;opacity:1}'+
-'.lg-rp .tl{padding:0 15px 10px;font-size:11px;color:rgba(255,255,255,.85);line-height:1.6}'+
-'.lg-rp .tl b{color:#ffe7a0;font-weight:600}.lg-rp .tl.sl{opacity:.75;margin-top:-6px}'+
+'.lg-tf .tb{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'+
+'.lg-tf .tn{font-size:11px;color:rgba(255,255,255,.62);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'+
+'.lg-tf .tf{padding:6px 15px;background:rgba(255,255,255,.06);border-top:.5px solid rgba(255,255,255,.08);display:flex;justify-content:space-between;gap:8px;font-size:10px;font-weight:600;color:rgba(255,255,255,.55)}'+
+'.lg-tf .tf span:first-child{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lg-tf .tf span:last-child{flex-shrink:0}'+
+/* 转账页 / 发红包页 / 红包详情 */
+'.lg-rpp,.lg-rd{position:fixed;inset:0;max-width:480px;margin:0 auto;z-index:10040;overflow-y:auto;-webkit-overflow-scrolling:touch;color:#111;transition:transform .34s cubic-bezier(.16,1,.3,1)}'+
+'.lg-rpp{background:#f5f5f7;transform:translateY(100%)}.lg-rd{background:#fff;transform:translateX(100%);z-index:10045}.lg-rpp.show,.lg-rd.show{transform:none}'+
+'.lg-rpp-nav{padding:46px 18px 12px;display:flex;align-items:center;justify-content:space-between;font-size:15px}.lg-rpp-nav span{cursor:pointer;padding:4px}.lg-rpp-nav i{width:40px}'+
+'.lg-rpp-body{padding:4px 16px 30px}'+
+'.lg-seg{display:flex;background:#f3f3f3;border:1px solid #ececec;border-radius:12px;padding:3px;margin-bottom:8px}'+
+'.lg-seg div{flex:1;text-align:center;padding:8px 0;font-size:13px;font-weight:600;color:#999;border-radius:9px;cursor:pointer;transition:.2s}.lg-seg div.on{background:#fff;color:#111;box-shadow:0 1px 4px rgba(0,0,0,.08)}'+
+'.lg-rhint{font-size:11.5px;color:#999;padding:0 4px 12px}.lg-rsm{font-size:11px;color:#999;padding:0 4px 14px}'+
+'.lg-rgrp{background:#fff;border:1px solid #ececec;border-radius:14px;margin-bottom:8px;overflow:hidden}'+
+'.lg-rrow{display:flex;align-items:center;gap:10px;padding:0 15px;height:52px;font-size:14px}.lg-rrow+.lg-rrow,.lg-tf-to+.lg-rrow{border-top:.5px solid #ececec}'+
+'.lg-rrow span{font-weight:600;flex-shrink:0}.lg-rrow b{margin-left:auto;font-weight:600}.lg-rrow em{font-style:normal;color:#999;font-size:13px}'+
+'.lg-rrow input{flex:1;min-width:0;border:none;outline:none;background:transparent;font-size:15px;text-align:right;color:inherit;font-family:inherit}'+
+'.lg-rbig{text-align:center;font-size:42px;font-weight:800;letter-spacing:-1px;margin:22px 0 18px}'+
+'.lg-rgo{height:48px;border-radius:13px;background:#141416;color:#fff;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;cursor:pointer;margin:0 30px 12px}.lg-rgo.disabled{opacity:.35;pointer-events:none}'+
+'.lg-tf-to{display:flex;gap:12px;overflow-x:auto;padding:12px 15px;scrollbar-width:none;border-top:.5px solid #ececec}.lg-tf-to::-webkit-scrollbar{display:none}'+
+'.lg-tf-m{display:flex;flex-direction:column;align-items:center;gap:5px;flex-shrink:0;cursor:pointer;width:52px}'+
+'.lg-tf-m .a{width:40px;height:40px;border-radius:11px;background:#f3f3f3;border:1.5px solid #ececec;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center;overflow:hidden;box-sizing:border-box;transition:.15s}'+
+'.lg-tf-m .a img,.lg-env-av img,.lg-rd-av img,.lg-rd-ia img{width:100%;height:100%;object-fit:cover}'+
+'.lg-tf-m span{font-size:10.5px;color:#999;max-width:52px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'+
+'.lg-tf-m.on .a{background:#141416;color:#fff;border-color:#141416}.lg-tf-m.on span{color:#111;font-weight:700}'+
+/* 拆红包 */
+'.lg-rpov{position:fixed;inset:0;z-index:10042;background:rgba(0,0,0,.55);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;opacity:0;transition:opacity .25s}.lg-rpov.show{opacity:1}'+
+'.lg-env{width:280px;height:430px;border-radius:22px;background:#fff;color:#111;position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;padding-top:56px;box-sizing:border-box;transform:scale(.85);transition:transform .32s cubic-bezier(.16,1,.3,1);border:1px solid #ececec;box-shadow:0 12px 40px rgba(0,0,0,.18)}.lg-rpov.show .lg-env{transform:none}'+
+'.lg-env::before{content:"";position:absolute;left:-30%;right:-30%;top:-40%;height:100%;background:#f5f5f7;border-radius:0 0 50% 50%;box-shadow:0 2px 8px rgba(0,0,0,.06)}.lg-env>*{position:relative}'+
+'.lg-env-av{width:44px;height:44px;border-radius:12px;background:#111;color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;overflow:hidden}'+
+'.lg-env-from{font-size:13px;color:#888;margin-top:10px}.lg-env-bless{font-size:20px;font-weight:700;margin-top:14px;padding:0 24px;text-align:center}'+
+'.lg-env .lg-env-open{position:absolute;top:216px;left:50%;margin-left:-42px;width:84px;height:84px;border-radius:50%;background:#111;color:#fff;font-size:30px;font-weight:800;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.18)}'+
+'.lg-env-open.spin{animation:lgRpSp .45s linear infinite}@keyframes lgRpSp{to{transform:rotateY(360deg)}}'+
+'.lg-env .lg-env-link{position:absolute;bottom:22px;left:0;right:0;text-align:center;font-size:12px;color:#999;cursor:pointer}'+
+'.lg-env-x{width:36px;height:36px;border-radius:50%;border:1.5px solid rgba(255,255,255,.7);color:#fff;font-size:20px;display:flex;align-items:center;justify-content:center;cursor:pointer;box-sizing:border-box}'+
+/* 红包详情 */
+'.lg-rd-head{background:#1c1c1e;color:#fff;padding:46px 20px 26px;border-radius:0 0 50% 50%/0 0 26px 26px;display:flex;flex-direction:column;align-items:center}'+
+'.lg-rd-nav{align-self:flex-start;font-size:15px;cursor:pointer;margin-bottom:12px}'+
+'.lg-rd-av{width:48px;height:48px;border-radius:12px;background:#fff;color:#111;font-weight:700;font-size:18px;display:flex;align-items:center;justify-content:center;overflow:hidden}'+
+'.lg-rd-from{font-size:15px;font-weight:700;margin-top:10px}.lg-rd-bless{font-size:12.5px;color:rgba(255,255,255,.65);margin-top:4px}'+
+'.lg-rd-amt{font-size:44px;font-weight:800;margin-top:18px;letter-spacing:-1px}.lg-rd-amt small{font-size:15px;margin-left:4px;font-weight:600}.lg-rd-tip{font-size:11.5px;color:rgba(255,255,255,.55);margin-top:4px}'+
+'.lg-rd-sum{font-size:12px;color:#999;padding:18px 18px 8px}'+
+'.lg-rd-row{display:flex;align-items:center;gap:11px;padding:11px 18px;border-top:.5px solid #ececec}'+
+'.lg-rd-ia{width:34px;height:34px;border-radius:10px;background:#141416;color:#fff;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden}'+
+'.lg-rd-mid{flex:1;min-width:0}.lg-rd-nm{font-size:14px;font-weight:600}.lg-rd-tm{font-size:11px;color:#999;margin-top:2px}.lg-rd-r{text-align:right}.lg-rd-v{font-size:14px;font-weight:700}'+
+'.lg-rd-best{display:inline-block;margin-top:3px;font-size:10px;font-weight:700;padding:1px 6px;border-radius:6px;background:#141416;color:#fff}'+
+'[data-theme="dark"] .lg-rpp{background:#0e0e0f;color:#e0e0e0}[data-theme="dark"] .lg-rd{background:#1a1a1a;color:#e0e0e0}'+
+'[data-theme="dark"] .lg-rgrp,[data-theme="dark"] .lg-seg div.on{background:#1a1a1a;border-color:#333;color:#e0e0e0}[data-theme="dark"] .lg-seg{background:#262626;border-color:#333}'+
+'[data-theme="dark"] .lg-rrow+.lg-rrow,[data-theme="dark"] .lg-tf-to,[data-theme="dark"] .lg-tf-to+.lg-rrow,[data-theme="dark"] .lg-rd-row{border-color:#333}'+
+'[data-theme="dark"] .lg-tf-m .a{background:#262626;border-color:#333;color:#e0e0e0}[data-theme="dark"] .lg-tf-m.on .a{background:#e0e0e0;color:#111;border-color:#e0e0e0}[data-theme="dark"] .lg-tf-m.on span{color:#e0e0e0}'+
+'[data-theme="dark"] .lg-rgo,[data-theme="dark"] .lg-rd-best{background:#e0e0e0;color:#111}'+
 '.lg-offbar{display:none;text-align:center;font-size:11px;color:#fff;background:#111;padding:5px 0;letter-spacing:1px}'+
 '.lg-offbar.show{display:block}'+
 '.lg-rec{width:220px;border:1px solid #ececec;border-radius:14px;background:#fff;padding:11px 13px;cursor:pointer;box-sizing:border-box}'+
@@ -28707,10 +28753,33 @@ function lgMirrorRules(rules){
   }
   return out;
 }
-function lgSyncChatCss(){
+/* 私聊里写给 .ct-xxx / .chat-page 的规则（没写 #chatPage 的），在群聊页加上 #lgPage 前缀提高优先级，盖过群聊自带样式 */
+function lgSplitTop(s){var a=[],d=0,b='';for(var k=0;k<s.length;k++){var c=s[k];if(c==='('||c==='[')d++;else if(c===')'||c===']')d--;if(c===','&&d===0){a.push(b);b=''}else b+=c}a.push(b);return a}
+function lgBoostOne(p){
+  p=p.trim();if(!p)return p;
+  if(/\.chat-page\b/.test(p))return p.replace(/\.chat-page\b/,'#lgPage.chat-page');
+  var pre='',re=/^((?:html|body|:root|\[data-theme[^\]]*\])[^\s>+~]*)\s*[>+~]?\s*/,m;
+  while((m=p.match(re))&&m[0].length<p.length){pre+=m[1]+' ';p=p.slice(m[0].length)}
+  return pre+'#lgPage '+p;
+}
+function lgBoostRules(rules){
+  var out='';
+  for(var i=0;i<rules.length;i++){var r=rules[i];
+    if(r.type===1){var s=r.selectorText||'';if(/#chatPage\b|#lgPage\b/.test(s)||!/\.(ct-|chat-page\b)/.test(s))continue;out+=lgSplitTop(s).map(lgBoostOne).join(',')+'{'+r.style.cssText+'}'}
+    else if((r.type===4||r.type===12)&&r.cssRules){var inner=lgBoostRules(r.cssRules);if(inner)out+=(r.type===4?'@media '+r.media.mediaText:'@supports '+r.conditionText)+'{'+inner+'}'}
+  }
+  return out;
+}
+var _lgCssG=null;
+function lgSyncChatCss(g){
+  if(g)_lgCssG=g;else g=_lgCssG;
   var src=(localStorage.getItem('customCSS')||'')+'\n'+(localStorage.getItem('customCSS_msgOnly')||'');
-  var el=document.getElementById('lgChatCSS'),out='';
-  if(/#chatPage\b/.test(src)){try{var sh=new CSSStyleSheet();sh.replaceSync(src);out=lgMirrorRules(sh.cssRules)}catch(e){out=''}}
+  var el=document.getElementById('lgChatCSS'),out='',sh=null;
+  try{sh=new CSSStyleSheet();sh.replaceSync(src)}catch(e){sh=null}
+  if(sh&&/#chatPage\b/.test(src)){try{out=lgMirrorRules(sh.cssRules)||''}catch(e){out=''}}
+  if(sh){try{out+=lgBoostRules(sh.cssRules)}catch(e){}}
+  var own='';try{own=String(lgCfg(g).css||'').trim()}catch(e){}
+  if(own){try{out+='\n/* 本群专属CSS */\n'+(typeof scopeCssSelectors==='function'?scopeCssSelectors(own,'#lgPage'):own)}catch(e){out+='\n'+own}}
   if(!out){if(el)el.remove();return}
   if(!el){el=document.createElement('style');el.id='lgChatCSS'}
   document.head.appendChild(el);el.textContent=out;
@@ -28724,12 +28793,13 @@ window.openLocalGroup=function(id){
   document.getElementById('lgCount').textContent=(lgMembers(g).length+1)+'人';
   lgHeadAv(g);lgPlusToggle(false);lgOffSync(g);
   try{if(typeof enableMsgOnlyCSS==='function')enableMsgOnlyCSS()}catch(e){}
-  try{lgSyncChatCss()}catch(e){}
+  try{lgSyncChatCss(g)}catch(e){}
   document.getElementById('lgPage').classList.add('show','lg-open');
   lgRender();lgShowTyping();
 };
 window.closeLocalGroup=function(){
   var pg=document.getElementById('lgPage');if(pg)pg.classList.remove('show','lg-open');
+  var cs=document.getElementById('lgChatCSS');if(cs)cs.remove();_lgCssG=null;
   _lgCur=null;try{renderFriendList()}catch(e){}
 };
 LG_ACT.back=function(){closeLocalGroup()};
@@ -28887,29 +28957,32 @@ LG_ACT.vtog=function(v,t){t.classList.toggle('open')};
 /* ----- 功能：转账 / 红包 / 线下 ----- */
 function lgWho(id){if(id==='user')return lgMyName();var f=getFriends().find(function(x){return x.id===id});return f?lgName(f):'?'}
 function lgMoney(v){v=Math.round(parseFloat(v)*100)/100;return isFinite(v)&&v>0?v:0}
-var LG_TF_SVG='<svg viewBox="0 0 24 24"><path d="M4 9h14l-4-4M20 15H6l4 4"/></svg>',LG_RP_SVG='<svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M5 8c3 3 11 3 14 0"/></svg>';
+var LG_TF_SVG='<svg viewBox="0 0 24 24"><path d="M4 9h14l-4-4M20 15H6l4 4"/></svg>',LG_RP_SVG='<svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M4 8.5c4 3 12 3 16 0"/><circle cx="12" cy="10.5" r="2"/></svg>';
+// 任意人头像（user = 当前面具）
+function lgAvId(id){if(id==='user'){var p=lgMe();if(p.avatarKey&&avatarCache[p.avatarKey])return '<img src="'+avatarCache[p.avatarKey]+'">';return '<span>'+lgEsc(lgMyName().charAt(0))+'</span>'}return lgAv(getFriends().find(function(x){return x.id===id}))}
 function lgTfHtml(m,i,di){
   var T=m.tf,st=T.st||'wait',to=T.to?lgWho(T.to):'群',from=lgWho(m.who);
-  var lab=st==='ok'?(T.to?to+' 已收款':'已收款'):st==='back'?'已退还':(m.who==='user'?'待 '+to+' 收款':'点击收款');
-  return '<div class="lg-bub lg-bare"'+di+'><div class="lg-tf'+(st==='ok'?' done':st==='back'?' back':'')+'" data-lg="tfopen" data-v="'+i+'"><div class="tp"><div class="ti">'+LG_TF_SVG+'</div><div style="flex:1;min-width:0"><div class="ta">¥'+T.amt.toFixed(2)+'</div><div class="tn">'+lgEsc(T.note||(m.who==='user'?'转账给 '+to:from+' 的转账'))+'</div></div></div><div class="tf"><span>转账</span><span>'+lab+'</span></div></div></div>';
+  var lab=st==='ok'?(T.to?to+' 已收款':'已收款'):st==='back'?'已退还':(m.who==='user'?'待 '+to+' 收款':'待收款');
+  var sub=T.note||(m.who==='user'?'转账给 '+to:st==='wait'?'请收款':from+' 的转账');
+  return '<div class="lg-bub lg-bare"'+di+'><div class="lg-tf'+(st==='ok'?' done':st==='back'?' back':'')+'" data-lg="tfopen" data-v="'+i+'"><div class="tp"><div class="ti">'+LG_TF_SVG+'</div><div style="flex:1;min-width:0"><div class="ta">¥'+T.amt.toFixed(2)+'</div><div class="tn">'+lgEsc(sub)+'</div></div></div><div class="tf"><span>转账</span><span>'+lgEsc(lab)+'</span></div></div></div>';
 }
 function lgRpBest(R){var g=R.got||[];if(!R.lucky||R.n<2||g.length<R.n)return null;var b=g[0];g.forEach(function(x){if(x.amt>b.amt)b=x});return b}
+function lgRpKind(R){return R.kind||(R.to?'excl':R.lucky?'lucky':'normal')}
 // 红包的文字版（给 AI 看的上下文）：谁领了多少、谁领的是自己发的、领完/手气最佳、手慢名单
 function lgRpSum(m){
-  var R=m.rp,got=R.got||[],slow=R.slow||[],s='[红包] '+lgWho(m.who)+'发的「'+(R.wish||'')+'」（'+R.n+'个，共¥'+R.total.toFixed(2);
+  var R=m.rp,got=R.got||[],slow=R.slow||[],s='[红包] '+lgWho(m.who)+'发的'+(R.to?'给'+lgWho(R.to)+'的专属红包':'')+'「'+(R.wish||'')+'」（'+R.n+'个，共¥'+R.total.toFixed(2);
   s+=got.length?'，已领'+got.length+'/'+R.n+'：'+got.map(function(x){return lgWho(x.id)+(x.id===m.who?'(领了自己发的)':'')+'¥'+x.amt.toFixed(2)}).join('，'):'，还没人领';
   if(got.length>=R.n){var b=lgRpBest(R);s+='，已领完'+(b?'，手气最佳：'+lgWho(b.id):'')}
   if(slow.length)s+='，手慢了没抢到：'+slow.map(function(id){return lgWho(id)}).join('、');
   return s+'）';
 }
+// 卡片：我发的 → 查看红包 / 已领 x/n；别人的 → 领取红包 / 剩 x/n；专属 → 仅 X 可领；领完 → 变灰
 function lgRpHtml(m,i,di){
-  var R=m.rp,got=R.got||[],slow=R.slow||[],left=R.n-got.length,mine=got.find(function(x){return x.id==='user'}),b=lgRpBest(R);
-  var list=got.map(function(x){return lgEsc(lgWho(x.id))+(x.id===m.who?'(自己)':'')+' ¥'+x.amt.toFixed(2)+(b&&b.id===x.id?' <b>手气最佳</b>':'')}).join('　');
-  var tip=mine?'你抢到 ¥'+mine.amt.toFixed(2):slow.indexOf('user')>=0?'手慢了，红包已领完':left>0?'点击领取':'已领完';
-  return '<div class="lg-bub lg-bare"'+di+'><div class="lg-tf lg-rp'+(left<=0?' done':'')+'" data-lg="rpopen" data-v="'+i+'"><div class="tp"><div class="ti">'+LG_RP_SVG+'</div><div style="flex:1;min-width:0"><div class="ta" style="font-size:15px">'+lgEsc(R.wish||'恭喜发财，大吉大利')+'</div><div class="tn">'+tip+'</div></div></div>'+
-    (list?'<div class="tl">'+list+'</div>':'')+
-    (slow.length?'<div class="tl sl">手慢了：'+slow.map(function(id){return lgEsc(lgWho(id))}).join('、')+'</div>':'')+
-    '<div class="tf"><span>'+(R.lucky?'拼手气红包':'普通红包')+'</span><span>'+(left<=0?'已领完 · ':'')+got.length+'/'+R.n+' · ¥'+R.total.toFixed(2)+'</span></div></div></div>';
+  var R=m.rp,k=lgRpKind(R),got=R.got||[],left=R.n-got.length,mine=got.find(function(x){return x.id==='user'}),me=m.who==='user';
+  var sub=k==='excl'&&R.to!=='user'&&!me?'仅 '+lgWho(R.to)+' 可领':mine?'已领取 ¥'+mine.amt.toFixed(2):left<=0?'已领完':me?'查看红包':'领取红包';
+  var kl=k==='excl'?'专属红包 · 给 '+lgWho(R.to):k==='lucky'?'拼手气红包':'普通红包';
+  var st=left<=0?'已领完':k==='excl'?'待领取':me?'已领 '+got.length+'/'+R.n:'剩 '+left+'/'+R.n;
+  return '<div class="lg-bub lg-bare"'+di+'><div class="lg-tf lg-rp'+(mine?' done':left<=0?' back':'')+'" data-lg="rpopen" data-v="'+i+'"><div class="tp"><div class="ti">'+LG_RP_SVG+'</div><div style="flex:1;min-width:0"><div class="tb">'+lgEsc(R.wish||'恭喜发财，大吉大利')+'</div><div class="tn">'+lgEsc(sub)+'</div></div></div><div class="tf"><span>'+lgEsc(kl)+'</span><span>'+st+'</span></div></div></div>';
 }
 // 预先拆好每份金额（拼手气二倍均值法，分为单位，每份至少 0.01）
 function lgRpSplit(total,n,lucky){
@@ -28922,13 +28995,14 @@ function lgRpSplit(total,n,lucky){
 function lgRpGrab(gid,idx,who){
   var h=lgHist(gid),m=h[idx];if(!m||m.type!=='rp')return null;var R=m.rp;R.got=R.got||[];R.slow=R.slow||[];
   var had=R.got.find(function(x){return x.id===who});if(had)return {st:'dup',amt:had.amt};
+  if(R.to&&R.to!==who)return {st:'excl'};
   var nm=function(id){return id==='user'?'你':lgWho(id)},from=nm(m.who),ts=Date.now(),tips=[],r;
   if(R.got.length>=R.n){
     if(R.slow.indexOf(who)>=0)return {st:'slow',again:true};
     R.slow.push(who);r={st:'slow'};
     tips.push(nm(who)+'手慢了，'+(who===m.who?'自己':from)+'的红包已被领完');
   }else{
-    var amt=R.parts[R.got.length];R.got.push({id:who,amt:amt});r={st:'ok',amt:amt};
+    var amt=R.parts[R.got.length];R.got.push({id:who,amt:amt,ts:ts});r={st:'ok',amt:amt};
     tips.push(nm(who)+'领取了'+(who===m.who?'自己':from)+'发的红包'+(who==='user'?'，¥'+amt.toFixed(2):''));
     if(R.got.length>=R.n){var b=lgRpBest(R);tips.push(from+'的红包已被领完'+(b?'，手气最佳：'+nm(b.id):''))}
   }
@@ -28943,17 +29017,33 @@ function lgTfSet(gid,idx,st,who){
   lgSetHist(gid,h);return true;
 }
 function lgMemOpts(){var g=lgFind(_lgCur);return '<option value="">群里谁都可以收</option>'+lgMembers(g).map(function(f){return '<option value="'+f.id+'">'+lgEsc(lgName(f))+'</option>'}).join('')}
+// 全屏页（转账 / 发红包 / 红包详情）：挂在 body 上；cls=lg-rpp 从下往上，lg-rd 从右往左
+function lgPage(id,cls,html){
+  var o=document.getElementById(id);if(o)o.remove();
+  var p=document.createElement('div');p.className=cls;p.id=id;p.innerHTML=html;document.body.appendChild(p);
+  requestAnimationFrame(function(){requestAnimationFrame(function(){p.classList.add('show')})});return p;
+}
+function lgPageClose(id){var p=document.getElementById(id);if(!p)return;p.classList.remove('show');setTimeout(function(){p.remove()},360)}
+LG_ACT.pgx=function(v){lgPageClose(v)};
+function lgPageNav(id,t){return '<div class="lg-rpp-nav"><span data-lg="pgx" data-v="'+id+'">取消</span><b>'+t+'</b><i></i></div>'}
+function lgPickBar(sel,act){return lgMembers(lgFind(_lgCur)).map(function(f){return '<div class="lg-tf-m'+(f.id===sel?' on':'')+'" data-lg="'+act+'" data-v="'+f.id+'"><div class="a">'+lgAv(f)+'</div><span>'+lgEsc(lgName(f))+'</span></div>'}).join('')}
+/* 转账页 */
+var _lgTf={to:''};
 LG_ACT.ptf=function(){
-  lgModal('lgTfModal','转账',
-    '<div class="lgb-fld" style="border:none"><div class="lgb-cap">转给</div><select id="lgTfTo">'+lgMemOpts()+'</select></div>'+
-    '<div class="lgb-fld" style="border:none"><div class="lgb-cap">金额（元）</div><input type="number" id="lgTfAmt" inputmode="decimal" step="0.01" min="0.01" placeholder="0.00"></div>'+
-    '<div class="lgb-fld" style="border:none"><div class="lgb-cap">备注</div><input type="text" id="lgTfNote" maxlength="30" placeholder="可留空"></div>'+
-    '<button class="lgb-save" data-lg="tfok" style="margin-top:16px">转账</button>');
+  lgPlusToggle(false);_lgTf={to:''};
+  lgPage('lgTfPg','lg-rpp',lgPageNav('lgTfPg','转账')+'<div class="lg-rpp-body">'+
+    '<div class="lg-rgrp"><div class="lg-rrow"><span>转给</span><b id="lgTfToN">群里谁都可以收</b></div><div class="lg-tf-to" id="lgTfBar">'+lgPickBar('','tfto')+'</div></div>'+
+    '<div class="lg-rsm">点头像指定收款人，再点一次取消</div>'+
+    '<div class="lg-rgrp"><div class="lg-rrow"><span>金额</span><input id="lgTfAmt" type="number" inputmode="decimal" step="0.01" placeholder="0.00" oninput="lgTfCalc()"><em>元</em></div>'+
+    '<div class="lg-rrow"><input id="lgTfNote" maxlength="30" style="text-align:left" placeholder="添加备注（可留空）"></div></div>'+
+    '<div class="lg-rbig">¥ <span id="lgTfTot">0.00</span></div><div class="lg-rgo disabled" id="lgTfGo" data-lg="tfok">转账</div></div>');
 };
+LG_ACT.tfto=function(v){_lgTf.to=_lgTf.to===v?'':v;document.getElementById('lgTfBar').innerHTML=lgPickBar(_lgTf.to,'tfto');document.getElementById('lgTfToN').textContent=_lgTf.to?lgWho(_lgTf.to):'群里谁都可以收'};
+function lgTfCalc(){var a=lgMoney(document.getElementById('lgTfAmt').value);document.getElementById('lgTfTot').textContent=a.toFixed(2);document.getElementById('lgTfGo').classList.toggle('disabled',!a)}
 LG_ACT.tfok=function(){
-  var amt=lgMoney(document.getElementById('lgTfAmt').value),to=document.getElementById('lgTfTo').value,note=document.getElementById('lgTfNote').value.trim();
+  var amt=lgMoney(document.getElementById('lgTfAmt').value),to=_lgTf.to,note=document.getElementById('lgTfNote').value.trim();
   if(!amt){lgToast('请输入正确金额','err');return}
-  lgCloseModal('lgTfModal');
+  lgPageClose('lgTfPg');
   lgSendRich({type:'tf',tf:{amt:amt,note:note,to:to,st:'wait'},content:'[转账] ¥'+amt.toFixed(2)+' 给'+(to?lgWho(to):'群里')+(note?'，备注：'+note:'')+'（待收款）'});
 };
 LG_ACT.tfopen=function(v){
@@ -28968,29 +29058,78 @@ LG_ACT.tfdo=function(v){
   var p=v.split('|');lgCloseModal('lgTfAct');
   if(lgTfSet(_lgCur,+p[0],p[1],'user')){lgPush(_lgCur,{who:'sys',content:p[1]==='ok'?'你已收款':'你已退还转账',ts:Date.now()});lgRender()}
 };
+/* 发红包页：拼手气 / 普通 / 专属 */
+var _lgRp={k:0,to:''},LG_RP_HINT=['每人抽到的金额随机，手气最佳会标出来','每人领到的金额相同','只有指定的人能领，其他人点开只能看'];
 LG_ACT.prp=function(){
-  lgModal('lgRpModal','发红包',
-    '<div class="lgb-fld" style="border:none"><div class="lgb-cap">总金额（元）</div><input type="number" id="lgRpAmt" inputmode="decimal" step="0.01" min="0.01" placeholder="0.00"></div>'+
-    '<div class="lgb-fld" style="border:none"><div class="lgb-cap">个数</div><input type="number" id="lgRpN" inputmode="numeric" min="1" max="100" value="'+Math.max(1,lgMembers(lgFind(_lgCur)).length)+'"></div>'+
-    '<div class="lgb-fld" style="border:none"><div class="lgb-cap">祝福语</div><input type="text" id="lgRpWish" maxlength="24" placeholder="恭喜发财，大吉大利"></div>'+
-    '<label class="lg-chk" style="display:flex;align-items:center;gap:8px;padding:8px 0;font-size:13px"><input type="checkbox" id="lgRpLucky" checked> 拼手气（金额随机）</label>'+
-    '<button class="lgb-save" data-lg="rpok" style="margin-top:12px">塞钱进红包</button>');
+  lgPlusToggle(false);var ms=lgMembers(lgFind(_lgCur));_lgRp={k:0,to:ms[0]?ms[0].id:''};
+  lgPage('lgRpPg','lg-rpp',lgPageNav('lgRpPg','发红包')+'<div class="lg-rpp-body">'+
+    '<div class="lg-seg" id="lgRpSeg"><div class="on" data-lg="rpk" data-v="0">拼手气</div><div data-lg="rpk" data-v="1">普通</div><div data-lg="rpk" data-v="2">专属</div></div>'+
+    '<div class="lg-rhint" id="lgRpHint"></div>'+
+    '<div class="lg-rgrp"><div class="lg-rrow" id="lgRpToR"><span>领取人</span><b id="lgRpToN"></b></div><div class="lg-tf-to" id="lgRpBar"></div>'+
+    '<div class="lg-rrow" id="lgRpNR"><span>红包个数</span><input id="lgRpN" type="number" inputmode="numeric" placeholder="填写个数" value="'+Math.max(1,ms.length)+'" oninput="lgRpCalc()"><em>个</em></div>'+
+    '<div class="lg-rrow"><span id="lgRpAL">总金额</span><input id="lgRpAmt" type="number" inputmode="decimal" step="0.01" placeholder="0.00" oninput="lgRpCalc()"><em>元</em></div></div>'+
+    '<div class="lg-rsm" id="lgRpSm">本群共 '+(ms.length+1)+' 人（含你），个数可以少于人数</div>'+
+    '<div class="lg-rgrp"><div class="lg-rrow"><input id="lgRpWish" maxlength="24" style="text-align:left" placeholder="恭喜发财，大吉大利"></div></div>'+
+    '<div class="lg-rbig">¥ <span id="lgRpTot">0.00</span></div><div class="lg-rgo disabled" id="lgRpGo" data-lg="rpok">塞钱进红包</div></div>');
+  lgRpKindSet(0);
 };
+function lgRpKindSet(k){
+  var E=function(id){return document.getElementById(id)},ex=k===2;_lgRp.k=k;
+  [].forEach.call(E('lgRpSeg').children,function(d,j){d.classList.toggle('on',j===k)});
+  E('lgRpToR').style.display=E('lgRpBar').style.display=ex?'':'none';
+  E('lgRpNR').style.display=E('lgRpSm').style.display=ex?'none':'';
+  E('lgRpAL').textContent=k===1?'单个金额':ex?'金额':'总金额';E('lgRpHint').textContent=LG_RP_HINT[k];
+  lgRpBarR();lgRpCalc();
+}
+function lgRpBarR(){document.getElementById('lgRpBar').innerHTML=lgPickBar(_lgRp.to,'rpto');document.getElementById('lgRpToN').textContent=_lgRp.to?lgWho(_lgRp.to):'选一个人'}
+LG_ACT.rpk=function(v){lgRpKindSet(+v)};
+LG_ACT.rpto=function(v){_lgRp.to=v;lgRpBarR();lgRpCalc()};
+function lgRpVals(){
+  var k=_lgRp.k,n=k===2?1:(parseInt(document.getElementById('lgRpN').value,10)||0),a=lgMoney(document.getElementById('lgRpAmt').value),tot=k===1?Math.round(a*n*100)/100:a;
+  return {k:k,n:n,a:a,tot:tot,ok:n>=1&&n<=100&&a>0&&(k!==2||!!_lgRp.to)&&(k===1||tot>=n*0.01)};
+}
+function lgRpCalc(){var v=lgRpVals();document.getElementById('lgRpTot').textContent=v.tot.toFixed(2);document.getElementById('lgRpGo').classList.toggle('disabled',!v.ok)}
 LG_ACT.rpok=function(){
-  var amt=lgMoney(document.getElementById('lgRpAmt').value),n=parseInt(document.getElementById('lgRpN').value,10),wish=document.getElementById('lgRpWish').value.trim()||'恭喜发财，大吉大利',lucky=document.getElementById('lgRpLucky').checked;
-  if(!amt){lgToast('请输入正确金额','err');return}
-  if(!(n>=1&&n<=100)){lgToast('个数 1-100','err');return}
-  if(amt<n*0.01){lgToast('每个至少 0.01 元','err');return}
-  lgCloseModal('lgRpModal');
-  lgSendRich({type:'rp',rp:{total:amt,n:n,wish:wish,lucky:lucky,parts:lgRpSplit(amt,n,lucky),got:[]},content:'[红包] '+wish+'（'+n+'个，共¥'+amt.toFixed(2)+'，还没人领）'});
+  var v=lgRpVals();if(!v.ok){lgToast('请检查个数和金额','err');return}
+  var wish=document.getElementById('lgRpWish').value.trim()||'恭喜发财，大吉大利',kind=['lucky','normal','excl'][v.k],to=v.k===2?_lgRp.to:'';
+  lgPageClose('lgRpPg');
+  lgSendRich({type:'rp',rp:{total:v.tot,n:v.n,wish:wish,kind:kind,lucky:kind==='lucky',to:to,parts:lgRpSplit(v.tot,v.n,kind==='lucky'),got:[]},content:'[红包] '+wish+'（'+(to?'给'+lgWho(to)+'的专属红包，':'')+v.n+'个，共¥'+v.tot.toFixed(2)+'，还没人领）'});
 };
+/* 点红包卡片：自己发的 / 已领过 → 详情；别人的专属 → 提示；领完了 → 手慢了；否则拆红包 */
 LG_ACT.rpopen=function(v){
-  var m=lgHist(_lgCur)[+v];if(!m||!m.rp)return;
-  var r=lgRpGrab(_lgCur,+v,'user');if(!r)return;
-  if(r.st==='dup')lgToast('你抢到了 ¥'+r.amt.toFixed(2));
-  else if(r.st==='slow')lgToast('手慢了，红包已抢完','err');
-  lgRender();
+  var i=+v,m=lgHist(_lgCur)[i];if(!m||!m.rp)return;var R=m.rp,got=R.got||[];
+  if(R.to&&R.to!=='user'&&m.who!=='user'){lgToast('这是给 '+lgWho(R.to)+' 的专属红包，你领不了');return}
+  if(m.who==='user'||got.some(function(x){return x.id==='user'})||(R.slow||[]).indexOf('user')>=0){lgRpDetail(i);return}
+  var full=got.length>=R.n;
+  if(full){lgRpGrab(_lgCur,i,'user');lgRender()}
+  lgRpEnv(i,full);
 };
+function lgRpEnv(i,full){
+  var m=lgHist(_lgCur)[i],R=m.rp,ov=document.getElementById('lgRpOv');if(ov)ov.remove();
+  ov=document.createElement('div');ov.className='lg-rpov';ov.id='lgRpOv';
+  ov.addEventListener('click',function(e){if(e.target===ov)lgRpEnvClose()});
+  ov.innerHTML='<div class="lg-env"><div class="lg-env-av">'+lgAvId(m.who)+'</div><div class="lg-env-from">'+lgEsc(lgWho(m.who))+' 发出的红包</div><div class="lg-env-bless">'+(full?'手慢了，红包派完了':lgEsc(R.wish||'恭喜发财，大吉大利'))+'</div>'+
+    (full?'':'<div class="lg-env-open" data-lg="rpdo" data-v="'+i+'">開</div>')+'<div class="lg-env-link" data-lg="rpdet" data-v="'+i+'">看看大家的手气 ›</div></div><div class="lg-env-x" data-lg="rpx">×</div>';
+  document.body.appendChild(ov);requestAnimationFrame(function(){requestAnimationFrame(function(){ov.classList.add('show')})});
+}
+function lgRpEnvClose(){var o=document.getElementById('lgRpOv');if(!o)return;o.classList.remove('show');setTimeout(function(){o.remove()},260)}
+LG_ACT.rpx=function(){lgRpEnvClose()};
+LG_ACT.rpdet=function(v){lgRpEnvClose();lgRpDetail(+v)};
+LG_ACT.rpdo=function(v,t){
+  if(t.classList.contains('spin'))return;t.classList.add('spin');var gid=_lgCur;
+  setTimeout(function(){var r=lgRpGrab(gid,+v,'user');lgRpEnvClose();if(gid!==_lgCur)return;lgRender();if(r&&r.st==='slow')lgToast('手慢了，红包已抢完','err');lgRpDetail(+v)},900);
+};
+/* 红包详情页 */
+function lgRpDetail(i){
+  var m=lgHist(_lgCur)[i];if(!m||!m.rp)return;
+  var R=m.rp,got=R.got||[],mine=got.find(function(x){return x.id==='user'}),b=lgRpBest(R),sum=got.reduce(function(s,x){return s+x.amt},0);
+  var head='<div class="lg-rd-head"><div class="lg-rd-nav" data-lg="pgx" data-v="lgRdPg">‹ 返回</div><div class="lg-rd-av">'+lgAvId(m.who)+'</div><div class="lg-rd-from">'+lgEsc(lgWho(m.who))+'的红包</div><div class="lg-rd-bless">'+lgEsc(R.wish||'')+'</div>'+
+    (mine?'<div class="lg-rd-amt">'+mine.amt.toFixed(2)+'<small>元</small></div><div class="lg-rd-tip">已存入零钱</div>':'')+'</div>';
+  var info=(R.to?'专属红包 · 给 '+lgEsc(lgWho(R.to))+' · ':'')+(got.length>=R.n?R.n+' 个红包共 '+R.total.toFixed(2)+' 元，已被领完':'已领取 '+got.length+'/'+R.n+' 个，共 '+sum.toFixed(2)+'/'+R.total.toFixed(2)+' 元');
+  var rows=got.map(function(x){return '<div class="lg-rd-row"><div class="lg-rd-ia">'+lgAvId(x.id)+'</div><div class="lg-rd-mid"><div class="lg-rd-nm">'+lgEsc(lgWho(x.id))+(x.id===m.who?'（自己）':'')+'</div><div class="lg-rd-tm">'+(x.ts?lgTime(x.ts):'')+'</div></div><div class="lg-rd-r"><div class="lg-rd-v">'+x.amt.toFixed(2)+' 元</div>'+(b&&b.id===x.id?'<div class="lg-rd-best">手气最佳</div>':'')+'</div></div>'}).join('');
+  var sl=(R.slow||[]).length?'<div class="lg-rd-sum">手慢了：'+R.slow.map(function(id){return lgEsc(lgWho(id))}).join('、')+'</div>':'';
+  lgPage('lgRdPg','lg-rd',head+'<div class="lg-rd-sum">'+info+'</div>'+(rows||'<div class="lg-rd-sum" style="text-align:center;padding:30px 18px">还没有人领取</div>')+sl);
+}
 function lgOffSync(g){
   var on=!!lgCfg(g).offline,b=document.getElementById('lgOffBar'),l=document.getElementById('lgOffLbl');
   if(b)b.classList.toggle('show',on);if(l){l.textContent=on?'回到线上':'线下';var pi=l.closest('.lg-pi');if(pi)pi.classList.toggle('on',on)}
@@ -29158,7 +29297,7 @@ function lgBuild(g,c,h,sel,opt){
   }
   var pend=[],ri;for(ri=h.length-1;ri>=0&&ri>=h.length-30;ri--){var hm=h[ri];
     if(hm.type==='tf'&&hm.who==='user'&&(!hm.tf.st||hm.tf.st==='wait'))pend.push('转账 ¥'+hm.tf.amt.toFixed(2)+'（给'+(hm.tf.to?lgWho(hm.tf.to):'群里任何人')+'）');
-    if(hm.type==='rp'&&(hm.rp.got||[]).length<hm.rp.n)pend.push('红包「'+hm.rp.wish+'」还剩'+(hm.rp.n-(hm.rp.got||[]).length)+'个');}
+    if(hm.type==='rp'&&(hm.rp.got||[]).length<hm.rp.n)pend.push('红包「'+hm.rp.wish+'」还剩'+(hm.rp.n-(hm.rp.got||[]).length)+'个'+(hm.rp.to?'（专属红包，只有'+lgWho(hm.rp.to)+'能领）':''));}
   if(pend.length)sys+='- 有待处理的：'+pend.join('；')+'。收款人可以在消息里加 "act":"收款" 或 "act":"退还"；想抢红包的角色加 "act":"抢红包"（发红包的人自己也能抢；抢没抢到、抢到多少由程序决定，下一轮会告诉你们结果，不要自己编金额）\n';
   var pi=lgLastPoll(h);
   if(pi>=0){var P=h[pi].poll;sys+='- 群里有个投票「'+P.q+'」，选项：'+P.opts.map(function(o){return o.t}).join(' / ')+'。还没投的角色可以在消息里加 "vote":"选项原文" 来投票\n'}
@@ -29244,7 +29383,7 @@ function lgAiAct(gid,o){
   if(!/抢|领/.test(a))return null;
   // 从最新的红包往前找自己没领过、没记过手慢的：最新那个领完了就记手慢；更早的只找还没领完的
   var first=true;
-  for(i=h.length-1;i>=0&&i>=h.length-40;i--){var R=h[i].type==='rp'&&h[i].rp;if(!R)continue;
+  for(i=h.length-1;i>=0&&i>=h.length-40;i--){var R=h[i].type==='rp'&&h[i].rp;if(!R)continue;if(R.to&&R.to!==o.id)continue;
     var done=(R.got||[]).some(function(x){return x.id===o.id})||(R.slow||[]).indexOf(o.id)>=0,full=(R.got||[]).length>=R.n;
     if(!done&&(first||!full)){var r=lgRpGrab(gid,i,o.id);return r?{id:o.id,st:r.st,amt:r.amt,from:h[i].who,idx:i}:null}
     first=false}
@@ -29433,6 +29572,9 @@ window.lgOpenManage=function(id){
     sec('06','自动活跃')+
       lgKv('安静时自己聊','你不说话最多连续 3 轮',lgPill('lgAutoOn',c.autoOn),true)+
       lgKv('安静多久','分钟',lgStp('lgAutoMin',c.autoMin,1,1440,1))+
+    sec('07','聊天框 CSS')+
+      '<div class="lgb-fld"><div class="lgb-cap">本群专属 CSS</div><textarea id="lgEditCss" rows="6" spellcheck="false" style="font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;line-height:1.5" placeholder=".lg-bub{border-radius:12px}\n.lg-row.me .lg-bub{background:#ffe4ec;color:#333}">'+lgEsc(c.css||'')+'</textarea></div>'+
+      '<div class="lg-hint">只在这个群生效，选择器会自动限定在群聊页内。私聊里写的 .ct-xxx / .chat-page 样式会自动同步到所有群，这里写的优先级最高，可以覆盖私聊样式。</div>'+
     '<div class="lgb-foot"><button class="lgb-save" data-lg="msave">保存</button>'+
       '<div class="lgb-links"><span data-lg="mclear">清空聊天记录</span><span class="red" data-lg="mdissolve">解散群聊</span></div></div>'+
   '</div>');
@@ -29468,7 +29610,8 @@ function lgSaveForm(id){
     notice:(document.getElementById('lgEditNotice').value||'').trim(),freq:freq,
     wbInherit:document.getElementById('lgWbInherit').checked,wbGlobal:document.getElementById('lgWbGlobal').checked,
     minMsgs:mn,maxMsgs:mx,maxLen:lgN('lgMaxLen',25,5,300),memCount:lgN('lgMemCount',40,5,200),
-    interact:document.getElementById('lgInteract').checked,autoOn:document.getElementById('lgAutoOn').checked,autoMin:lgN('lgAutoMin',5,1,1440)
+    interact:document.getElementById('lgInteract').checked,autoOn:document.getElementById('lgAutoOn').checked,autoMin:lgN('lgAutoMin',5,1,1440),
+    css:String((document.getElementById('lgEditCss')||{}).value||'').trim()
   });
   var nm=(document.getElementById('lgEditName').value||'').trim();
   return lgUpdate(id,function(x){if(nm)x.name=nm});
@@ -29478,6 +29621,7 @@ function lgSyncHead(id){var g=lgFind(id);if(_lgCur!==id||!g)return;lgHeadAv(g);d
 LG_ACT.msave=function(){
   var id=_lgMId,g=lgSaveForm(id);if(!g)return;
   lgCloseModal('lgManageModal');lgSyncHead(id);
+  if(_lgCur===id){try{lgSyncChatCss(lgFind(id))}catch(e){}}
   try{renderFriendList()}catch(e){}
   lgToast('已保存');
 };
